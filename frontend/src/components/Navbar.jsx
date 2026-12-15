@@ -44,22 +44,28 @@ export default function Navbar() {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="navbar fixed top-0 left-0 right-0 z-50">
+    <header
+      className="navbar fixed top-0 left-0 right-0 z-50"
+      style={{
+        backgroundColor: 'var(--bg-base)',
+        borderBottom: '1px solid var(--border)'
+      }}
+    >
       <nav 
         ref={menuRef}
-        className="mx-auto h-16 flex items-center justify-between"
-        style={{ maxWidth: '1000px', padding: '0 24px' }}
+        className="mx-auto h-16 flex items-center justify-between px-4 sm:px-6"
+        style={{ maxWidth: '1000px' }}
       >
         {/* Logo & Brand */}
-        <div className="flex items-center gap-8 min-w-0">
+        <div className="flex items-center gap-6 md:gap-8 min-w-0">
           <Link 
             to="/" 
             className="flex items-center gap-2 group whitespace-nowrap"
           >
-            <div className="w-8 h-8 rounded flex items-center justify-center" style={{ backgroundColor: 'var(--accent)' }}>
+            <div className="w-8 h-8 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent)' }}>
               <Keyboard size={18} style={{ color: 'var(--bg-base)' }} />
             </div>
-            <span className="text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>
+            <span className="text-base sm:text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>
               TypeVerse
             </span>
           </Link>
@@ -88,18 +94,18 @@ export default function Navbar() {
         </div>
 
         {/* Action CTAs & Auth Controls */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <NotificationBell />
               <Link
                 to="/profile"
-                className="flex items-center gap-2 px-3 py-2 link navbar-nav-link"
+                className="flex items-center gap-2 px-1.5 sm:px-3 py-1.5 sm:py-2 link navbar-nav-link"
                 style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}
                 title="Profile"
               >
                 <div 
-                  className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold"
+                  className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold shrink-0"
                   style={{ backgroundColor: 'var(--accent)', color: 'var(--bg-base)' }}
                 >
                   {user?.username ? user.username.charAt(0).toUpperCase() : <User size={14} />}
@@ -110,7 +116,7 @@ export default function Navbar() {
               </Link>
               <button
                 onClick={handleLogout}
-                className="p-2 link navbar-logout-btn"
+                className="p-1.5 sm:p-2 link navbar-logout-btn"
                 style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
                 title="Sign out"
               >
@@ -118,7 +124,7 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
@@ -139,11 +145,9 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => openAuthModal('signup')}
-                className="btn-primary navbar-cta-btn"
+                className="btn-primary navbar-cta-btn px-3 sm:px-4 text-xs sm:text-[13px]"
                 style={{
                   height: '36px',
-                  padding: '0 16px',
-                  fontSize: '13px',
                   fontWeight: '600',
                   backgroundColor: 'var(--accent)',
                   color: 'var(--bg-base)',
@@ -169,17 +173,27 @@ export default function Navbar() {
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div 
-            className="md:hidden absolute top-full left-0 right-0 mt-1 mx-4 panel"
+            className="md:hidden absolute top-full left-0 right-0 mt-2 mx-4 panel"
+            style={{
+              padding: '12px',
+              borderWidth: '1.5px',
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border)',
+              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)'
+            }}
           >
-            <div className="py-2">
+            <div className="space-y-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className="block px-4 py-2 text-sm link"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded text-sm link"
                   style={{
-                    color: isActive(link.path) ? 'var(--text-primary)' : 'var(--text-muted)',
-                    fontWeight: isActive(link.path) ? 500 : 400
+                    backgroundColor: isActive(link.path) ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                    color: isActive(link.path) ? 'var(--accent)' : 'var(--text-primary)',
+                    fontWeight: isActive(link.path) ? 600 : 500,
+                    fontFamily: 'var(--font-ui)'
                   }}
                 >
                   {link.name}

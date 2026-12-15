@@ -133,9 +133,8 @@ export default function AuthModal() {
     >
       {/* Modal Container */}
       <div
-        className="panel relative w-full max-w-[500px] my-auto mx-auto max-h-[92vh] flex flex-col overflow-hidden"
+        className="panel relative w-full max-w-[500px] my-auto mx-auto max-h-[92vh] flex flex-col overflow-hidden p-5 sm:p-8"
         style={{
-          padding: '32px',
           borderWidth: '1.5px',
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border)'
@@ -516,7 +515,7 @@ export default function AuthModal() {
           </div>
 
           {/* Google OAuth Login Container */}
-          <div className="flex justify-center w-full mb-4">
+          <div className="flex justify-center w-full mb-4 overflow-hidden max-w-full">
             <GoogleLogin
               onSuccess={async (credentialResponse) => {
                 setLoading(true);

@@ -137,28 +137,32 @@ export default function Landing() {
     return () => clearInterval(timer);
   }, [startTime, isComplete, duration]);
 
-  // Handle scrolling
+  // Handle scrolling (responsive to actual container width & font size)
   useEffect(() => {
     if (!textContainerRef.current) return;
 
-    const lineHeight = 44.8; // 28px * 1.6
+    const computed = window.getComputedStyle(textContainerRef.current);
+    const fontSize = parseFloat(computed.fontSize) || 28;
+    const lineHeight = parseFloat(computed.lineHeight) || fontSize * 1.6;
+    const containerWidth = textContainerRef.current.clientWidth || 320;
     const textBeforeCursor = sampleText.substring(0, userInput.length);
-    
+
     const tempSpan = document.createElement('span');
-    tempSpan.style.font = '28px "JetBrains Mono", monospace';
-    tempSpan.style.lineHeight = '1.6';
+    tempSpan.style.font = computed.font || `${fontSize}px "JetBrains Mono", monospace`;
+    tempSpan.style.lineHeight = computed.lineHeight || '1.6';
     tempSpan.style.position = 'absolute';
     tempSpan.style.visibility = 'hidden';
     tempSpan.style.whiteSpace = 'pre-wrap';
-    tempSpan.style.width = '1000px';
+    tempSpan.style.wordBreak = 'break-word';
+    tempSpan.style.width = `${containerWidth}px`;
     tempSpan.textContent = textBeforeCursor;
     document.body.appendChild(tempSpan);
-    
+
     const cursorHeight = tempSpan.offsetHeight;
     document.body.removeChild(tempSpan);
-    
+
     const currentLine = Math.floor(cursorHeight / lineHeight);
-    
+
     if (currentLine >= 2) {
       setScrollOffset((currentLine - 1) * lineHeight);
     } else {
@@ -350,33 +354,29 @@ export default function Landing() {
       </div>
 
       <main 
+        className="px-4 sm:px-6 py-6 sm:py-8"
         style={{ 
           marginTop: '64px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 64px)',
-          padding: '0 24px'
+          minHeight: 'calc(100vh - 64px)'
         }}
       >
         <div style={{ maxWidth: '1000px', width: '100%' }}>
           {/* Mode Bar */}
           <div 
+            className="px-4 py-3 sm:px-6 mb-6 sm:mb-8 flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-6"
             style={{ 
               backgroundColor: 'var(--bg-surface)',
               borderRadius: 'var(--radius-panel)',
-              padding: '12px 24px',
-              marginBottom: '32px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '24px',
               opacity: isTyping ? 0.3 : 1,
               transition: 'opacity 0.3s'
             }}
           >
             {/* Mode selector */}
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+            <div className="flex items-center gap-2 sm:gap-4">
               {['time', 'words', 'quote'].map(m => (
                 <button
                   key={m}
@@ -397,10 +397,10 @@ export default function Landing() {
               ))}
             </div>
 
-            <div style={{ width: '1px', height: '20px', backgroundColor: 'var(--border)' }} />
+            <div className="hidden sm:block" style={{ width: '1px', height: '20px', backgroundColor: 'var(--border)' }} />
 
             {/* Duration options */}
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <div className="flex items-center gap-2 sm:gap-3">
               {[15, 30, 60, 120].map(d => (
                 <button
                   key={d}
@@ -424,7 +424,7 @@ export default function Landing() {
 
           {/* Stats (shown once typing starts) */}
           {isTyping && (
-            <div style={{ display: 'flex', gap: '24px', justifyContent: 'center', marginBottom: '16px', fontSize: '14px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            <div className="flex flex-wrap gap-4 sm:gap-6 justify-center mb-4 text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               <div>
                 <span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '18px' }}>{wpm}</span> wpm
               </div>
@@ -439,13 +439,21 @@ export default function Landing() {
 
           {/* Typing Area or Results */}
           {!isComplete ? (
-            <div onClick={() => inputRef.current?.focus()} style={{ cursor: 'text', marginBottom: '16px' }}>
-              <div style={{ height: '134.4px', overflow: 'hidden', position: 'relative' }}>
+            <div onClick={() => inputRef.current?.focus()} className="relative mb-4" style={{ cursor: 'text' }}>
+              <div
+                style={{
+                  height: '4.8em',
+                  fontSize: 'clamp(18px, 4.5vw, 28px)',
+                  lineHeight: '1.6',
+                  overflow: 'hidden',
+                  position: 'relative'
+                }}
+              >
                 <div 
                   ref={textContainerRef}
                   style={{ 
                     fontFamily: 'var(--font-mono)',
-                    fontSize: '28px',
+                    fontSize: 'inherit',
                     lineHeight: '1.6',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
@@ -464,29 +472,34 @@ export default function Landing() {
                 onChange={handleInputChange}
                 style={{ 
                   position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
                   opacity: 0,
-                  pointerEvents: 'none'
+                  cursor: 'text'
                 }}
                 autoComplete="off"
+                autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck="false"
+                aria-label="Typing test input"
               />
             </div>
           ) : (
             /* Results */
-            <div style={{ marginBottom: '32px', textAlign: 'center' }}>
-              <div style={{ display: 'flex', gap: '48px', justifyContent: 'center', marginBottom: '24px' }}>
+            <div className="mb-8 text-center">
+              <div className="flex flex-wrap gap-6 sm:gap-12 justify-center mb-6">
                 <div>
-                  <div style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '8px' }}>wpm</div>
-                  <div style={{ fontSize: '64px', fontWeight: 500, color: 'var(--accent)' }}>{wpm}</div>
+                  <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>wpm</div>
+                  <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{wpm}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '8px' }}>accuracy</div>
-                  <div style={{ fontSize: '64px', fontWeight: 500, color: 'var(--accent)' }}>{accuracy}%</div>
+                  <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>accuracy</div>
+                  <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{accuracy}%</div>
                 </div>
               </div>
               
-              <div style={{ display: 'flex', gap: '24px', justifyContent: 'center', fontSize: '16px', color: 'var(--text-muted)', marginBottom: '24px' }}>
+              <div className="flex flex-wrap gap-3 sm:gap-6 justify-center text-sm sm:text-base mb-6" style={{ color: 'var(--text-muted)' }}>
                 <div><span style={{ color: 'var(--text-primary)' }}>mistakes:</span> {mistakes}</div>
                 <div><span style={{ color: 'var(--text-primary)' }}>characters:</span> {userInput.length - mistakes}/{mistakes}</div>
                 <div><span style={{ color: 'var(--text-primary)' }}>time:</span> {duration}s</div>
@@ -494,12 +507,12 @@ export default function Landing() {
 
               {/* Real-time WPM & Accuracy Graph */}
               {chartData.time.length > 0 && (
-                <div className="panel text-left" style={{ maxWidth: '720px', margin: '0 auto 32px', padding: '24px', borderWidth: '1.5px' }}>
+                <div className="panel text-left p-4 sm:p-6" style={{ maxWidth: '720px', margin: '0 auto 32px', borderWidth: '1.5px' }}>
                   <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
                     Performance Over Time
                   </h3>
                   <ResultChart
-                    className="h-64"
+                    className="h-52 sm:h-64"
                     data={{
                       series1Name: 'WPM',
                       series2Name: 'Accuracy (%)',
@@ -614,7 +627,7 @@ export default function Landing() {
 
           {/* Live WPM Graph while typing */}
           {!isComplete && isTyping && chartData.time.length >= 2 && (
-            <div className="panel" style={{ maxWidth: '720px', margin: '32px auto 0', padding: '20px', borderWidth: '1.5px' }}>
+            <div className="panel p-4 sm:p-5" style={{ maxWidth: '720px', margin: '24px auto 0', borderWidth: '1.5px' }}>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
                   Live Speed & Accuracy
@@ -637,8 +650,8 @@ export default function Landing() {
           )}
 
           {/* Footer */}
-          <footer style={{ marginTop: '48px', textAlign: 'center', fontSize: '14px', paddingBottom: '24px' }}>
-            <div style={{ display: 'flex', gap: '24px', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <footer className="mt-8 sm:mt-12 text-center text-sm pb-6">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
               <Link to="/leaderboard" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>Leaderboard</Link>
               <Link to="/about" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>About</Link>
               {isAuthenticated ? (
