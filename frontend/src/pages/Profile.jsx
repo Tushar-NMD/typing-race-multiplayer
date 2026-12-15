@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { User, Edit2, Trophy, ArrowLeft, Flame, Target, Award, Calendar, Check, X, Shield, Sparkles } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import {
+  User, Edit2, Trophy, Flame, Target, Award,
+  Calendar, Check, X, AlertCircle, Zap, Crown
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 
@@ -36,10 +38,10 @@ export default function Profile() {
   }, []);
 
   const achievements = [
-    { id: 1, name: 'Speed Demon', description: 'Surpass 100 WPM burst speed', icon: '⚡', unlocked: (profileUser?.highestWPM || 0) >= 100 },
-    { id: 2, name: 'Flawless Flow', description: 'Reach 100% accuracy in a match', icon: '🎯', unlocked: (profileUser?.accuracy || 0) >= 100 },
-    { id: 3, name: 'Century Club', description: 'Complete 100 authenticated races', icon: '💯', unlocked: (profileUser?.gamesPlayed || 0) >= 100 },
-    { id: 4, name: 'Apex Winner', description: 'Win 50 multiplayer race matches', icon: '👑', unlocked: (profileUser?.wins || 0) >= 50 }
+    { id: 1, name: 'Speed Demon', description: 'Surpass 100 WPM burst speed', icon: Zap, unlocked: (profileUser?.highestWPM || 0) >= 100 },
+    { id: 2, name: 'Flawless Flow', description: 'Reach 100% accuracy in a match', icon: Target, unlocked: (profileUser?.accuracy || 0) >= 100 },
+    { id: 3, name: 'Century Club', description: 'Complete 100 authenticated races', icon: Award, unlocked: (profileUser?.gamesPlayed || 0) >= 100 },
+    { id: 4, name: 'Apex Winner', description: 'Win 50 multiplayer race matches', icon: Crown, unlocked: (profileUser?.wins || 0) >= 50 }
   ];
 
   const handleSave = async () => {
@@ -69,195 +71,342 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Specular Ambient Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-0 right-10 w-[35vw] h-[350px] bg-purple-600/10 blur-[150px] pointer-events-none rounded-full -z-10" />
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+        {/* Header */}
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold mb-2" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Profile
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Manage your account details, career metrics, and achievements
+            </p>
+          </div>
 
-      <Navbar />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-8">
-          <Link 
-            to="/dashboard" 
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-slate-400 hover:text-white transition-colors group px-3.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10"
+          <button
+            type="button"
+            onClick={() => setIsEditing(!isEditing)}
+            className="btn-secondary flex items-center justify-center gap-2 profile-edit-btn self-start sm:self-auto"
+            style={{
+              height: '36px',
+              fontSize: '13px',
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-ui)'
+            }}
           >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 text-indigo-400" />
-            <span>Back to Dashboard</span>
-          </Link>
+            {isEditing ? <X size={14} /> : <Edit2 size={14} />}
+            <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>
+          </button>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs sm:text-sm font-mono flex items-center gap-2">
-            <Shield size={16} className="text-rose-400 shrink-0" />
-            <span>{error}</span>
+          <div className="panel mb-5 flex items-center gap-2" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(229, 98, 106, 0.1)',
+            borderColor: 'var(--error)',
+            borderWidth: '1.5px'
+          }}>
+            <AlertCircle size={14} style={{ color: 'var(--error)' }} />
+            <span className="text-sm" style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)' }}>
+              {error}
+            </span>
           </div>
         )}
 
         {success && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm font-mono flex items-center gap-2">
-            <Check size={16} className="text-emerald-400 shrink-0" />
-            <span>{success}</span>
+          <div className="panel mb-5 flex items-center gap-2" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(242, 183, 5, 0.12)',
+            borderColor: 'var(--accent)',
+            borderWidth: '1.5px'
+          }}>
+            <Check size={14} style={{ color: 'var(--accent)' }} />
+            <span className="text-sm" style={{ color: 'var(--accent)', fontFamily: 'var(--font-ui)' }}>
+              {success}
+            </span>
           </div>
         )}
 
-        {/* Profile Identity Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] mb-8">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
-            <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5">
-              <div className="relative">
-                <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-indigo-500 via-purple-600 to-cyan-400 p-[2px] shadow-xl shadow-indigo-500/25">
-                  <div className="w-full h-full bg-slate-950 rounded-[22px] flex items-center justify-center font-display font-black text-3xl text-white">
-                    {profileUser?.name?.[0]?.toUpperCase() || 'R'}
-                  </div>
-                </div>
-                <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-400 border-4 border-slate-950" title="Online" />
-              </div>
-
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono uppercase mb-1">
-                  <Sparkles size={11} className="text-indigo-400" />
-                  Racer Telemetry Card
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black font-display text-white">{profileUser?.name}</h1>
-                <p className="text-xs sm:text-sm text-slate-400 font-mono mt-0.5">@{profileUser?.username}</p>
-                <div className="flex items-center gap-2 text-xs text-slate-500 font-mono mt-2 justify-center sm:justify-start">
-                  <Calendar size={13} className="text-slate-500" />
-                  <span>Joined {formatDate(profileUser?.createdAt)}</span>
-                </div>
-              </div>
+        {/* Profile Identity Panel */}
+        <div className="panel mb-5" style={{ padding: '32px', borderWidth: '1.5px' }}>
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+            <div className="w-20 h-20 rounded flex items-center justify-center shrink-0 font-bold text-3xl" style={{
+              backgroundColor: 'rgba(242, 183, 5, 0.12)',
+              border: '1.5px solid var(--accent)',
+              color: 'var(--accent)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              {profileUser?.name?.[0]?.toUpperCase() || 'R'}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsEditing(!isEditing)}
-              className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/15 text-white font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              <Edit2 size={14} className="text-indigo-400" />
-              <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>
-            </button>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-2xl font-semibold truncate" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {profileUser?.name || 'Racer'}
+              </h2>
+              <p className="text-sm mt-0.5" style={{
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-mono)'
+              }}>
+                @{profileUser?.username}
+              </p>
+              <div className="flex items-center justify-center sm:justify-start gap-2 text-xs mt-2" style={{
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                <Calendar size={13} />
+                <span>Joined {formatDate(profileUser?.createdAt)}</span>
+              </div>
+            </div>
           </div>
 
           {/* Edit Form */}
           {isEditing && (
-            <div className="mt-6 pt-6 border-t border-white/10 space-y-4 font-mono text-xs sm:text-sm">
-              <div>
-                <label className="block text-slate-300 mb-1.5 font-bold">Display Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-indigo-400/50"
-                  placeholder="Your Name"
-                />
-              </div>
+            <div className="mt-6 pt-6 space-y-5" style={{ borderTop: '1px solid var(--border)' }}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-medium mb-3" style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Display Name
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="input-field w-full"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                    placeholder="Your Name"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-slate-300 mb-1.5 font-bold">Email Address</label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-indigo-400/50"
-                  placeholder="racer@typeverse.com"
-                />
+                <div>
+                  <label className="block text-sm font-medium mb-3" style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="input-field w-full"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                    placeholder="racer@typeverse.com"
+                  />
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/25 transition-all disabled:opacity-50 cursor-pointer"
+                className="btn-primary w-full flex items-center justify-center gap-2 profile-save-btn"
+                style={{
+                  height: '52px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}
               >
-                {loading ? 'Saving Changes...' : 'Save Profile Changes'}
+                <Check size={18} />
+                <span>{loading ? 'Saving Changes...' : 'Save Profile Changes'}</span>
               </button>
             </div>
           )}
         </div>
 
         {/* Aggregate Metrics Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 font-mono mb-8">
-          <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">
-              <Flame size={12} className="text-amber-400" /> Peak
-            </p>
-            <p className="text-2xl font-black text-amber-300">{profileUser?.highestWPM || 0}</p>
-            <span className="text-[10px] text-slate-500">WPM</span>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-5">
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Flame size={12} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Peak
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+              {profileUser?.highestWPM || 0}
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>WPM</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wider mb-1">Average</p>
-            <p className="text-2xl font-black text-indigo-300">{profileUser?.averageWPM || 0}</p>
-            <span className="text-[10px] text-slate-500">WPM</span>
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Zap size={12} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Average
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+              {profileUser?.averageWPM || 0}
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>WPM</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">
-              <Target size={12} className="text-emerald-400" /> Accuracy
-            </p>
-            <p className="text-2xl font-black text-emerald-400">{profileUser?.accuracy || 0}%</p>
-            <span className="text-[10px] text-slate-500">Lifetime</span>
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Target size={12} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Accuracy
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+              {profileUser?.accuracy || 0}%
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>Lifetime</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wider mb-1">Races</p>
-            <p className="text-2xl font-black text-white">{profileUser?.gamesPlayed || 0}</p>
-            <span className="text-[10px] text-slate-500">Total Run</span>
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <User size={12} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Races
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+              {profileUser?.gamesPlayed || 0}
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>Total Run</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wider mb-1 flex items-center justify-center gap-1">
-              <Award size={12} className="text-purple-400" /> Wins
-            </p>
-            <p className="text-2xl font-black text-purple-300">{profileUser?.wins || 0}</p>
-            <span className="text-[10px] text-slate-500">Victories</span>
+          <div className="panel text-center col-span-2 sm:col-span-1" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Award size={12} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Wins
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+              {profileUser?.wins || 0}
+            </div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>Victories</div>
           </div>
         </div>
 
-        {/* Achievements Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
-          <div className="flex items-center gap-3 mb-6">
-            <Trophy className="text-amber-400" size={24} />
+        {/* Achievements Panel */}
+        <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+          <div className="flex items-center gap-3 mb-5">
+            <Trophy size={20} style={{ color: 'var(--accent)' }} />
             <div>
-              <h2 className="text-lg font-bold font-display text-white">Trophies & Milestones</h2>
-              <p className="text-xs text-slate-400 font-mono">Unlock milestones through speed and accuracy challenges</p>
+              <h2 className="text-lg font-semibold" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Achievements & Milestones
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Unlock milestones through speed and accuracy challenges
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 font-mono">
-            {achievements.map((ach) => (
-              <div 
-                key={ach.id} 
-                className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${
-                  ach.unlocked 
-                    ? 'bg-white/[0.04] border-amber-500/30 shadow-md shadow-amber-500/5' 
-                    : 'bg-white/[0.01] border-white/5 opacity-50'
-                }`}
-              >
-                <div className="text-3xl p-2 rounded-xl bg-white/[0.03] border border-white/10 shrink-0">
-                  {ach.icon}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-sm text-white">{ach.name}</p>
-                    {ach.unlocked ? (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                        UNLOCKED
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-slate-500">
-                        LOCKED
-                      </span>
-                    )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {achievements.map((ach) => {
+              const Icon = ach.icon;
+              return (
+                <div
+                  key={ach.id}
+                  className="flex items-center gap-4 panel"
+                  style={{
+                    padding: '16px',
+                    borderWidth: '1.5px',
+                    backgroundColor: 'var(--bg-base)',
+                    borderColor: ach.unlocked ? 'var(--accent)' : 'var(--border)',
+                    opacity: ach.unlocked ? 1 : 0.55
+                  }}
+                >
+                  <div
+                    className="w-11 h-11 rounded flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: ach.unlocked ? 'rgba(242, 183, 5, 0.12)' : 'var(--bg-surface)',
+                      border: `1.5px solid ${ach.unlocked ? 'var(--accent)' : 'var(--border)'}`,
+                      color: ach.unlocked ? 'var(--accent)' : 'var(--text-muted)'
+                    }}
+                  >
+                    <Icon size={20} />
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">{ach.description}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm" style={{
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
+                        {ach.name}
+                      </span>
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded"
+                        style={{
+                          backgroundColor: ach.unlocked ? 'rgba(242, 183, 5, 0.12)' : 'var(--bg-surface)',
+                          border: `1px solid ${ach.unlocked ? 'var(--accent)' : 'var(--border)'}`,
+                          color: ach.unlocked ? 'var(--accent)' : 'var(--text-muted)',
+                          fontFamily: 'var(--font-mono)'
+                        }}
+                      >
+                        {ach.unlocked ? 'UNLOCKED' : 'LOCKED'}
+                      </span>
+                    </div>
+                    <p className="text-xs mt-1" style={{
+                      color: 'var(--text-muted)',
+                      fontFamily: 'var(--font-ui)'
+                    }}>
+                      {ach.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        .profile-edit-btn:focus-visible,
+        .profile-save-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .profile-edit-btn:hover:not(:disabled) {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        .profile-save-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .profile-save-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+          .profile-save-btn {
+            height: 48px !important;
+            font-size: 14px !important;
+          }
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }

@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useSocket } from './SocketContext';
-import { useAuth } from './AuthContext';
 import { notificationService } from '../services/notificationService';
 
 const NotificationContext = createContext(null);
@@ -15,14 +14,14 @@ export const useNotifications = () => {
 
 export const NotificationProvider = ({ children }) => {
   const { socket } = useSocket();
-  const { isAuthenticated } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
   // Fetch notifications on mount — only when authenticated
   useEffect(() => {
-    if (!isAuthenticated) {
+    const token = localStorage.getItem('token');
+    if (!token) {
       setLoading(false);
       return;
     }
@@ -43,7 +42,24 @@ export const NotificationProvider = ({ children }) => {
     };
 
     fetchNotifications();
-  }, [isAuthenticated]);
+
+    // Listen for auth changes
+    const handleAuthChange = () => {
+      const newToken = localStorage.getItem('token');
+      if (newToken) {
+        fetchNotifications();
+      } else {
+        setNotifications([]);
+        setUnreadCount(0);
+      }
+    };
+
+    window.addEventListener('auth-change', handleAuthChange);
+
+    return () => {
+      window.removeEventListener('auth-change', handleAuthChange);
+    };
+  }, []);
 
   // Listen for real-time notifications via Socket.IO
   useEffect(() => {

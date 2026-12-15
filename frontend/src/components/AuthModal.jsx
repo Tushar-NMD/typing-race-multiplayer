@@ -8,7 +8,7 @@ export default function AuthModal() {
   const navigate = useNavigate();
   const { authModal, closeAuthModal, setAuthModal, login, signup, loginWithGoogle } = useAuth();
   
-  const [activeTab, setActiveTab] = useState('login'); // 'login' | 'signup'
+  const [activeTab, setActiveTab] = useState('login');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -118,80 +118,128 @@ export default function AuthModal() {
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-[100] overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 bg-slate-950/70 backdrop-blur-md flex items-center justify-center animate-in fade-in duration-200"
+    <div
+      className="fixed inset-0 z-[100] overflow-y-auto overflow-x-hidden p-4 sm:p-6 flex items-center justify-center"
+      style={{
+        backgroundColor: 'rgba(15, 16, 18, 0.8)',
+        backdropFilter: 'blur(6px)'
+      }}
       onClick={(e) => {
+        e.stopPropagation();
         if (e.target === e.currentTarget) handleClose();
       }}
       role="dialog"
       aria-modal="true"
     >
-      {/* Modal Container - Ultra-sleek frosted glassmorphic card */}
-      <div className="relative w-full max-w-md my-auto mx-auto max-h-[92vh] flex flex-col bg-slate-900/40 border border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        {/* Specular Ambient Glows */}
-        <div className="absolute -top-24 -left-24 w-64 h-64 bg-indigo-500/20 blur-[100px] rounded-full pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-cyan-500/15 blur-[100px] rounded-full pointer-events-none" />
-        <div className="absolute top-0 inset-x-8 h-[1px] bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
-
-        {/* Close Button - Cross always accessible with high z-index & reliable handler */}
+      {/* Modal Container */}
+      <div
+        className="panel relative w-full max-w-[500px] my-auto mx-auto max-h-[92vh] flex flex-col overflow-hidden"
+        style={{
+          padding: '32px',
+          borderWidth: '1.5px',
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border)'
+        }}
+      >
+        {/* Close Button */}
         <button
           type="button"
-          id="authmodal-close-button"
           onClick={handleClose}
-          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 p-2 text-slate-400 hover:text-white rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/25 transition-all focus:outline-none cursor-pointer z-30 shadow-sm"
-          aria-label="Close authentication modal"
+          className="absolute top-4 right-4 btn-icon rounded auth-modal-close"
+          style={{ color: 'var(--text-muted)' }}
+          aria-label="Close"
         >
           <X size={18} />
         </button>
 
-        {/* Scrollable Body Content */}
-        <div className="overflow-y-auto pr-1 -mr-1 custom-scrollbar flex-1 max-h-[calc(92vh-2.5rem)]">
+        {/* Scrollable Body */}
+        <div className="overflow-y-auto pr-1 -mr-1 flex-1 max-h-[calc(92vh-4rem)] auth-modal-scroll">
           {/* Brand Header */}
-          <div className="flex flex-col items-center text-center mb-5 sm:mb-6">
-            <div className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-[1.5px] shadow-lg shadow-indigo-500/20 mb-2.5 flex items-center justify-center text-white">
-              <Keyboard size={20} className="text-indigo-400" />
+          <div className="flex flex-col items-center text-center mb-5">
+            <div
+              className="w-12 h-12 rounded flex items-center justify-center mb-3"
+              style={{
+                backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                border: '1.5px solid var(--accent)'
+              }}
+            >
+              <Keyboard size={22} style={{ color: 'var(--accent)' }} />
             </div>
-            <span className="text-xl font-black font-display tracking-wider bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">
-              TYPE<span className="text-indigo-400">VERSE</span>
-            </span>
-            <p className="text-xs text-slate-400 mt-1 font-mono">
-              {activeTab === 'login' ? 'Sign in to access global arenas & telemetry' : 'Create your racer profile in seconds'}
+            <h2
+              className="text-2xl font-semibold"
+              style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}
+            >
+              TypeVerse
+            </h2>
+            <p
+              className="text-xs mt-1"
+              style={{
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-ui)'
+              }}
+            >
+              {activeTab === 'login' ? 'Sign in to access your typing arena' : 'Create an account to start racing'}
             </p>
           </div>
 
-          {/* Mode Switcher Tabs - Frosted glass pill style */}
-          <div className="grid grid-cols-2 p-1 bg-white/[0.04] border border-white/10 rounded-2xl mb-5 text-xs font-semibold backdrop-blur-md">
+          {/* Mode Switcher Tabs */}
+          <div className="grid grid-cols-2 gap-3 mb-5">
             <button
               type="button"
-              id="authmodal-tab-login"
               onClick={() => switchTab('login')}
-              className={`py-2 rounded-xl transition-all duration-200 cursor-pointer ${
-                activeTab === 'login'
-                  ? 'bg-white/15 text-white border border-white/20 shadow-[0_2px_12px_rgba(255,255,255,0.08)] backdrop-blur-md font-semibold'
-                  : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'
-              }`}
+              className="py-2.5 rounded transition-all auth-modal-tab"
+              style={{
+                backgroundColor: activeTab === 'login' ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                borderWidth: '1.5px',
+                borderStyle: 'solid',
+                borderColor: activeTab === 'login' ? 'var(--accent)' : 'var(--border)',
+                color: activeTab === 'login' ? 'var(--accent)' : 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)',
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
             >
               Sign In
             </button>
             <button
               type="button"
-              id="authmodal-tab-signup"
               onClick={() => switchTab('signup')}
-              className={`py-2 rounded-xl transition-all duration-200 cursor-pointer ${
-                activeTab === 'signup'
-                  ? 'bg-white/15 text-white border border-white/20 shadow-[0_2px_12px_rgba(255,255,255,0.08)] backdrop-blur-md font-semibold'
-                  : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'
-              }`}
+              className="py-2.5 rounded transition-all auth-modal-tab"
+              style={{
+                backgroundColor: activeTab === 'signup' ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                borderWidth: '1.5px',
+                borderStyle: 'solid',
+                borderColor: activeTab === 'signup' ? 'var(--accent)' : 'var(--border)',
+                color: activeTab === 'signup' ? 'var(--accent)' : 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)',
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
             >
-              Create Account
+              Sign Up
             </button>
           </div>
 
           {/* Error Alert */}
           {error && (
-            <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs flex items-center gap-2 animate-in fade-in">
-              <AlertCircle size={15} className="shrink-0 text-rose-400" />
-              <span>{error}</span>
+            <div
+              className="panel mb-5 flex items-center gap-2"
+              style={{
+                padding: '12px 16px',
+                backgroundColor: 'rgba(229, 98, 106, 0.1)',
+                borderColor: 'var(--error)',
+                borderWidth: '1.5px'
+              }}
+            >
+              <AlertCircle size={14} className="shrink-0" style={{ color: 'var(--error)' }} />
+              <span className="text-sm" style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)' }}>
+                {error}
+              </span>
             </div>
           )}
 
@@ -199,14 +247,26 @@ export default function AuthModal() {
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 font-mono">Email Address</label>
+                <label
+                  className="block text-sm font-medium mb-2"
+                  style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}
+                >
+                  Email Address
+                </label>
                 <div className="relative">
-                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                  <Mail size={14} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                   <input
                     type="email"
                     value={loginForm.email}
                     onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all backdrop-blur-sm"
+                    className="input-field w-full pl-11"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
                     placeholder="racer@typeverse.com"
                     required
                   />
@@ -214,57 +274,91 @@ export default function AuthModal() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 font-mono">Password</label>
+                <label
+                  className="block text-sm font-medium mb-2"
+                  style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}
+                >
+                  Password
+                </label>
                 <div className="relative">
-                  <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                  <Lock size={14} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                   <input
                     type="password"
                     value={loginForm.password}
                     onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all backdrop-blur-sm"
-                    placeholder="••••••••••••"
+                    className="input-field w-full pl-11"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                    placeholder="Enter your password"
                     required
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+              <div className="flex items-center justify-between text-xs">
+                <label className="flex items-center gap-2 cursor-pointer select-none" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
                   <input
                     type="checkbox"
                     checked={loginForm.remember}
                     onChange={(e) => setLoginForm({ ...loginForm, remember: e.target.checked })}
-                    className="rounded bg-white/10 border-white/20 text-indigo-500 focus:ring-0"
+                    className="w-4 h-4 cursor-pointer"
+                    style={{ accentColor: 'var(--accent)' }}
                   />
                   <span>Remember me</span>
                 </label>
-                <span className="text-slate-500 text-[11px]">Secure session</span>
+                <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>Secure session</span>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 hover:from-indigo-500/35 hover:via-purple-500/35 hover:to-cyan-500/35 text-white border border-white/20 hover:border-white/35 font-semibold text-xs sm:text-sm shadow-[0_4px_25px_rgba(99,102,241,0.2)] backdrop-blur-md flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                className="btn-primary w-full flex items-center justify-center gap-2 auth-modal-submit-btn"
+                style={{
+                  height: '48px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}
               >
-                {loading ? 'Authenticating...' : 'Sign In to Arena'}
-                <ArrowRight size={14} />
+                <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
+                <ArrowRight size={16} />
               </button>
             </form>
           )}
 
           {/* SIGNUP FORM */}
           {activeTab === 'signup' && (
-            <form onSubmit={handleSignupSubmit} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <form onSubmit={handleSignupSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1 font-mono">Name</label>
+                  <label
+                    className="block text-sm font-medium mb-2"
+                    style={{
+                      color: 'var(--text-primary)',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                  >
+                    Name
+                  </label>
                   <div className="relative">
-                    <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                     <input
                       type="text"
                       value={signupForm.name}
                       onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 sm:py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all"
+                      className="input-field w-full pl-10"
+                      style={{
+                        borderWidth: '1.5px',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                       placeholder="Alex Chen"
                       required
                     />
@@ -272,14 +366,26 @@ export default function AuthModal() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1 font-mono">Username</label>
+                  <label
+                    className="block text-sm font-medium mb-2"
+                    style={{
+                      color: 'var(--text-primary)',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                  >
+                    Username
+                  </label>
                   <div className="relative">
-                    <AtSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <AtSign size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                     <input
                       type="text"
                       value={signupForm.username}
                       onChange={(e) => setSignupForm({ ...signupForm, username: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 sm:py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all"
+                      className="input-field w-full pl-10"
+                      style={{
+                        borderWidth: '1.5px',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                       placeholder="speed_demon"
                       required
                       minLength={3}
@@ -289,30 +395,54 @@ export default function AuthModal() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1 font-mono">Email</label>
+                <label
+                  className="block text-sm font-medium mb-2"
+                  style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}
+                >
+                  Email Address
+                </label>
                 <div className="relative">
-                  <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                  <Mail size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                   <input
                     type="email"
                     value={signupForm.email}
                     onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
-                    className="w-full pl-9 pr-3 py-2 sm:py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all"
+                    className="input-field w-full pl-10"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
                     placeholder="racer@typeverse.com"
                     required
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1 font-mono">Password</label>
+                  <label
+                    className="block text-sm font-medium mb-2"
+                    style={{
+                      color: 'var(--text-primary)',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                  >
+                    Password
+                  </label>
                   <div className="relative">
-                    <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                     <input
                       type="password"
                       value={signupForm.password}
                       onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 sm:py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all"
+                      className="input-field w-full pl-10"
+                      style={{
+                        borderWidth: '1.5px',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                       placeholder="6+ chars"
                       required
                       minLength={6}
@@ -321,14 +451,26 @@ export default function AuthModal() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1 font-mono">Confirm</label>
+                  <label
+                    className="block text-sm font-medium mb-2"
+                    style={{
+                      color: 'var(--text-primary)',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                  >
+                    Confirm
+                  </label>
                   <div className="relative">
-                    <ShieldCheck size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <ShieldCheck size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
                     <input
                       type="password"
                       value={signupForm.confirmPassword}
                       onChange={(e) => setSignupForm({ ...signupForm, confirmPassword: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 sm:py-2.5 bg-white/[0.04] border border-white/10 rounded-xl focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] text-white placeholder:text-slate-500 text-xs sm:text-sm transition-all"
+                      className="input-field w-full pl-10"
+                      style={{
+                        borderWidth: '1.5px',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                       placeholder="Repeat"
                       required
                     />
@@ -339,26 +481,42 @@ export default function AuthModal() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-cyan-500/20 hover:from-indigo-500/35 hover:via-purple-500/35 hover:to-cyan-500/35 text-white border border-white/20 hover:border-white/35 font-semibold text-xs sm:text-sm shadow-[0_4px_25px_rgba(99,102,241,0.2)] backdrop-blur-md flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                className="btn-primary w-full flex items-center justify-center gap-2 auth-modal-submit-btn"
+                style={{
+                  height: '48px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}
               >
-                {loading ? 'Creating Account...' : 'Create Account & Race'}
-                <ArrowRight size={14} />
+                <span>{loading ? 'Creating...' : 'Create Account'}</span>
+                <ArrowRight size={16} />
               </button>
             </form>
           )}
 
           {/* Divider */}
-          <div className="relative my-4 text-center">
+          <div className="relative my-5 text-center">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/10" />
+              <div className="w-full" style={{ borderTop: '1px solid var(--border)' }} />
             </div>
-            <span className="relative px-3 py-0.5 bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-full text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+            <span
+              className="relative px-3 text-xs"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-ui)'
+              }}
+            >
               or continue with
             </span>
           </div>
 
           {/* Google OAuth Login Container */}
-          <div className="flex justify-center w-full mb-3">
+          <div className="flex justify-center w-full mb-4">
             <GoogleLogin
               onSuccess={async (credentialResponse) => {
                 setLoading(true);
@@ -382,7 +540,14 @@ export default function AuthModal() {
           </div>
 
           {/* Switcher Footer */}
-          <div className="text-center text-xs text-slate-400 pt-2 border-t border-white/5 font-mono">
+          <div
+            className="text-center text-xs pt-4"
+            style={{
+              borderTop: '1px solid var(--border)',
+              color: 'var(--text-muted)',
+              fontFamily: 'var(--font-ui)'
+            }}
+          >
             {activeTab === 'login' ? (
               <p>
                 New to TypeVerse?{' '}
@@ -390,7 +555,8 @@ export default function AuthModal() {
                   type="button"
                   id="authmodal-switch-to-signup"
                   onClick={() => switchTab('signup')}
-                  className="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4 ml-1 cursor-pointer py-1"
+                  className="font-semibold underline underline-offset-4 ml-1 cursor-pointer auth-modal-link"
+                  style={{ color: 'var(--accent)' }}
                 >
                   Create Account
                 </button>
@@ -402,7 +568,8 @@ export default function AuthModal() {
                   type="button"
                   id="authmodal-switch-to-login"
                   onClick={() => switchTab('login')}
-                  className="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4 ml-1 cursor-pointer py-1"
+                  className="font-semibold underline underline-offset-4 ml-1 cursor-pointer auth-modal-link"
+                  style={{ color: 'var(--accent)' }}
                 >
                   Sign In
                 </button>
@@ -411,6 +578,38 @@ export default function AuthModal() {
           </div>
         </div>
       </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        .auth-modal-tab:focus-visible,
+        .auth-modal-submit-btn:focus-visible,
+        .auth-modal-close:focus-visible,
+        .auth-modal-link:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .auth-modal-tab:hover {
+          background-color: rgba(242, 183, 5, 0.08) !important;
+          border-color: var(--accent) !important;
+        }
+
+        .auth-modal-submit-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .auth-modal-submit-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        .auth-modal-close:hover {
+          color: var(--text-primary) !important;
+          background-color: var(--bg-base) !important;
+        }
+      `}</style>
     </div>
   );
 }
+

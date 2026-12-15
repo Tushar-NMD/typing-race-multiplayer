@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { Copy, Check, Crown, Users } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import { Copy, Check, Crown, Users, AlertCircle, LogOut, Play } from 'lucide-react';
 import { useSocket } from '../context/SocketContext';
 import { useAuth } from '../context/AuthContext';
 import { roomService } from '../services/roomService';
@@ -269,152 +269,295 @@ export default function WaitingRoom() {
   // Countdown screen
   if (countdown !== null) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-9xl font-bold text-indigo-500 animate-pulse">
-            {countdown}
-          </h1>
-          <p className="text-2xl text-slate-400 mt-8">Get ready to type!</p>
+      <DashboardLayout>
+        <div className="p-6 flex items-center justify-center" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+          <div className="text-center">
+            <h1 className="text-9xl font-bold animate-pulse" style={{
+              color: 'var(--accent)',
+              fontFamily: 'var(--font-mono)'
+            }}>
+              {countdown}
+            </h1>
+            <p className="text-xl mt-6" style={{
+              color: 'var(--text-muted)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Get ready to type!
+            </p>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
   // Loading screen
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center relative selection:bg-indigo-500/30">
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-cyan-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin mx-auto mb-4" />
-          <p className="text-xs font-mono text-slate-400 uppercase tracking-widest">Connecting to Room Stream...</p>
+      <DashboardLayout>
+        <div className="p-6 flex items-center justify-center" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+          <div className="panel text-center" style={{
+            padding: '48px 32px',
+            borderWidth: '1.5px',
+            minWidth: '300px'
+          }}>
+            <div className="animate-spin rounded-full h-10 w-10 mx-auto mb-3" style={{
+              border: '2px solid var(--border)',
+              borderTopColor: 'var(--accent)'
+            }} />
+            <p className="text-sm" style={{
+              color: 'var(--text-muted)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Connecting to room...
+            </p>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Specular Ambient Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[85vw] max-w-4xl h-[420px] bg-cyan-600/15 blur-[150px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-0 right-10 w-[35vw] h-[350px] bg-indigo-600/10 blur-[150px] pointer-events-none rounded-full -z-10" />
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+        {/* Header */}
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold mb-2" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Waiting Room
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Share the room code and mark ready to start the race
+            </p>
+          </div>
 
-      <Navbar />
+          <button
+            type="button"
+            onClick={handleLeave}
+            className="btn-secondary flex items-center justify-center gap-2 waiting-leave-btn"
+            style={{
+              height: '36px',
+              fontSize: '13px',
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-ui)'
+            }}
+          >
+            <LogOut size={14} />
+            <span>Leave Room</span>
+          </button>
+        </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
         {error && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs sm:text-sm font-mono flex items-center gap-2">
-            <span>{error}</span>
+          <div className="panel mb-5 flex items-center gap-2" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(229, 98, 106, 0.1)',
+            borderColor: 'var(--error)',
+            borderWidth: '1.5px'
+          }}>
+            <AlertCircle size={14} style={{ color: 'var(--error)' }} />
+            <span className="text-sm" style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)' }}>
+              {error}
+            </span>
           </div>
         )}
 
-        {/* Room Header Info Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] mb-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-6">
+        {/* Room Info Panel */}
+        <div className="panel mb-5" style={{
+          padding: '32px',
+          borderWidth: '1.5px'
+        }}>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-mono uppercase mb-2">
-                <Users size={12} className="text-cyan-400" />
-                Live Scrim Room
-              </div>
-              <p className="text-xs text-slate-400 font-mono">Room Pass Code</p>
-              <h1 className="text-3xl sm:text-4xl font-black font-mono tracking-widest text-white mt-0.5">
-                {roomCode}
-              </h1>
-              {isHost && (
-                <span className="inline-flex items-center gap-1 mt-2.5 px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
-                  <Crown size={12} /> You are Room Host
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-medium uppercase tracking-wider" style={{
+                  color: 'var(--text-muted)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Room Code
                 </span>
-              )}
+                {isHost && (
+                  <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded font-medium" style={{
+                    color: 'var(--accent)',
+                    backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                    border: '1px solid var(--accent)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    <Crown size={11} /> Host
+                  </span>
+                )}
+              </div>
+              <div className="text-3xl font-bold tracking-widest uppercase" style={{
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-mono)',
+                letterSpacing: '0.2em'
+              }}>
+                {roomCode}
+              </div>
+              <div className="text-xs mt-2" style={{
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {room?.duration || 60}s · {room?.language || 'english'} · Max {room?.maxPlayers || 4} Players
+              </div>
             </div>
 
-            <div className="sm:text-right flex flex-col sm:items-end">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-white font-mono text-xs transition-all cursor-pointer shadow-sm"
-              >
-                {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} className="text-cyan-400" />}
-                <span>{copied ? 'Link Copied!' : 'Copy Invite Link'}</span>
-              </button>
-              <p className="text-xs text-slate-400 font-mono mt-2">
-                Sprint: {room?.duration}s · Language: {room?.language}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="btn-secondary flex items-center justify-center gap-2 waiting-copy-btn"
+              style={{
+                height: '42px',
+                fontSize: '14px',
+                borderWidth: '1.5px',
+                borderColor: copied ? 'var(--accent)' : 'var(--border)',
+                color: copied ? 'var(--accent)' : 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              <span>{copied ? 'Link Copied!' : 'Copy Invite Link'}</span>
+            </button>
           </div>
 
-          <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 font-mono text-xs text-slate-400 truncate">
+          <div className="rounded px-4 py-3 text-xs truncate" style={{
+            backgroundColor: 'var(--bg-base)',
+            border: '1.5px solid var(--border)',
+            color: 'var(--text-muted)',
+            fontFamily: 'var(--font-mono)'
+          }}>
             {inviteLink}
           </div>
         </div>
 
-        {/* Players List Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] mb-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold font-display text-white flex items-center gap-2.5">
-              <Users size={20} className="text-cyan-400" />
-              <span>Contenders ({players.length}/{room?.maxPlayers || 4})</span>
-            </h2>
+        {/* Players Panel */}
+        <div className="panel mb-5" style={{
+          padding: '32px',
+          borderWidth: '1.5px'
+        }}>
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2.5">
+              <Users size={18} style={{ color: 'var(--accent)' }} />
+              <h2 className="text-lg font-semibold" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Players ({players.length}/{room?.maxPlayers || 4})
+              </h2>
+            </div>
+
             {!connected && (
-              <span className="text-amber-400 text-xs font-mono animate-pulse">
+              <span className="text-xs px-2.5 py-1 rounded animate-pulse" style={{
+                color: 'var(--accent)',
+                backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                border: '1px solid var(--accent)',
+                fontFamily: 'var(--font-ui)'
+              }}>
                 Reconnecting socket...
               </span>
             )}
           </div>
-          
-          <div className="space-y-3 font-mono">
+
+          <div className="space-y-3">
             {players.map((player, index) => {
               const hostId = getHostId();
               const userId = getUserId();
               const playerIsHost = player.userId === hostId || player.userId?._id === hostId;
               const isCurrentUser = player.userId === userId;
-              
+
               return (
                 <div
                   key={player.userId || index}
-                  className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all"
+                  className="flex items-center justify-between gap-4 panel"
+                  style={{
+                    padding: '16px',
+                    borderWidth: '1.5px',
+                    backgroundColor: 'var(--bg-base)'
+                  }}
                 >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center font-display font-bold text-white">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded flex items-center justify-center shrink-0 font-bold text-base" style={{
+                      backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                      border: '1.5px solid var(--accent)',
+                      color: 'var(--accent)',
+                      fontFamily: 'var(--font-ui)'
+                    }}>
                       {player.username?.[0]?.toUpperCase() || 'P'}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-sm text-white">
-                        <span>{player.username}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-base" style={{
+                          color: 'var(--text-primary)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          {player.username}
+                        </span>
                         {playerIsHost && (
-                          <Crown size={14} className="text-amber-400 fill-amber-400" />
+                          <Crown size={14} style={{ color: 'var(--accent)' }} />
                         )}
                         {isCurrentUser && (
-                          <span className="text-[10px] bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 px-1.5 py-0.2 rounded">
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded" style={{
+                            color: 'var(--accent)',
+                            backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                            border: '1px solid var(--accent)',
+                            fontFamily: 'var(--font-ui)'
+                          }}>
                             YOU
                           </span>
                         )}
                       </div>
+                      <div className="text-xs mt-0.5" style={{
+                        color: 'var(--text-muted)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
+                        {playerIsHost ? 'Room Host' : 'Player'}
+                      </div>
                     </div>
                   </div>
 
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                    player.ready 
-                      ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300' 
-                      : 'bg-amber-500/15 border border-amber-500/30 text-amber-300'
-                  }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${player.ready ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold" style={{
+                    backgroundColor: player.ready ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                    border: `1px solid ${player.ready ? 'var(--accent)' : 'var(--border)'}`,
+                    color: player.ready ? 'var(--accent)' : 'var(--text-muted)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{
+                      backgroundColor: player.ready ? 'var(--accent)' : 'var(--text-muted)'
+                    }} />
                     {player.ready ? 'Ready' : 'Not Ready'}
                   </span>
                 </div>
               );
             })}
-            
+
             {/* Empty slots */}
             {Array.from({ length: Math.max(0, (room?.maxPlayers || 4) - players.length) }).map((_, index) => (
               <div
                 key={`empty-${index}`}
-                className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.01] border border-dashed border-white/5 opacity-50"
+                className="flex items-center justify-between rounded"
+                style={{
+                  padding: '16px',
+                  borderWidth: '1.5px',
+                  borderStyle: 'dashed',
+                  borderColor: 'var(--border)',
+                  opacity: 0.55
+                }}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-slate-600 text-xs">
+                  <div className="w-11 h-11 rounded flex items-center justify-center shrink-0 text-sm font-medium" style={{
+                    border: '1.5px dashed var(--border)',
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-mono)'
+                  }}>
                     ?
                   </div>
-                  <span className="text-xs text-slate-500">Waiting for racer to connect...</span>
+                  <span className="text-sm" style={{
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Waiting for player to connect...
+                  </span>
                 </div>
               </div>
             ))}
@@ -422,25 +565,26 @@ export default function WaitingRoom() {
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-col sm:flex-row gap-3 font-mono">
-          <button
-            type="button"
-            onClick={handleLeave}
-            className="flex-1 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 font-semibold text-xs transition-all cursor-pointer"
-          >
-            Leave Room
-          </button>
-          
+        <div className={`grid grid-cols-1 ${isHost ? 'md:grid-cols-2' : ''} gap-3`}>
           <button
             type="button"
             onClick={handleToggleReady}
-            className={`flex-1 py-3.5 rounded-2xl font-bold text-xs transition-all cursor-pointer border ${
-              ready 
-                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300 shadow-md shadow-emerald-500/10' 
-                : 'bg-amber-500/20 border-amber-400/50 text-amber-300 shadow-md shadow-amber-500/10'
-            }`}
+            className="w-full flex items-center justify-center gap-2 rounded transition-all waiting-ready-btn"
+            style={{
+              height: '52px',
+              fontSize: '15px',
+              fontWeight: '600',
+              backgroundColor: ready ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+              borderWidth: '1.5px',
+              borderStyle: 'solid',
+              borderColor: ready ? 'var(--accent)' : 'var(--border)',
+              color: ready ? 'var(--accent)' : 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)',
+              cursor: 'pointer'
+            }}
           >
-            {ready ? '✓ Locked In Ready' : 'Mark Ready to Race'}
+            {ready ? <Check size={18} /> : null}
+            <span>{ready ? 'Locked In Ready' : 'Mark Ready to Race'}</span>
           </button>
 
           {isHost && (
@@ -448,17 +592,79 @@ export default function WaitingRoom() {
               type="button"
               onClick={handleStart}
               disabled={!canStart || players.length < 2}
-              className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-cyan-500/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="btn-primary w-full flex items-center justify-center gap-2 waiting-start-btn"
+              style={{
+                height: '52px',
+                fontSize: '15px',
+                fontWeight: '600',
+                backgroundColor: 'var(--accent)',
+                color: 'var(--bg-base)',
+                borderColor: 'var(--accent)',
+                fontFamily: 'var(--font-ui)'
+              }}
             >
-              {players.length < 2 
-                ? 'Need 2+ Players' 
-                : !canStart 
-                  ? `Waiting (${players.filter(p => p.ready).length}/${players.length} Ready)`
-                  : 'Start Match'}
+              <Play size={18} />
+              <span>
+                {players.length < 2
+                  ? 'Need 2+ Players'
+                  : !canStart
+                    ? `Waiting (${players.filter(p => p.ready).length}/${players.length} Ready)`
+                    : 'Start Match'}
+              </span>
             </button>
           )}
         </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        /* Keyboard Focus States */
+        .waiting-leave-btn:focus-visible,
+        .waiting-copy-btn:focus-visible,
+        .waiting-ready-btn:focus-visible,
+        .waiting-start-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        /* Hover States */
+        .waiting-leave-btn:hover {
+          background-color: rgba(229, 98, 106, 0.12) !important;
+          border-color: var(--error) !important;
+          color: var(--error) !important;
+        }
+
+        .waiting-copy-btn:hover {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        .waiting-ready-btn:hover {
+          background-color: rgba(242, 183, 5, 0.08) !important;
+          border-color: var(--accent) !important;
+          transform: translateY(-1px);
+        }
+
+        .waiting-start-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .waiting-ready-btn:active,
+        .waiting-start-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+          .waiting-ready-btn,
+          .waiting-start-btn {
+            height: 48px !important;
+            font-size: 14px !important;
+          }
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }

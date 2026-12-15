@@ -54,7 +54,7 @@ export default function Signup() {
       <Navbar />
       <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 pt-20 pb-8">
         <div className="w-full max-w-md bg-white/5 backdrop-blur-md border border-white/10 rounded-md p-5 sm:p-8 shadow-lg">
-          <Link to="/" className="block text-center text-2xl sm:text-3xl font-bold text-indigo-500 mb-2">
+          <Link to="/" className="block text-center text-2xl sm:text-3xl font-bold text-purple-500 mb-2">
             TYPEVERSE
           </Link>
           <h2 className="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8">Create Account</h2>
@@ -72,7 +72,7 @@ export default function Signup() {
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Enter your name"
                 required
               />
@@ -84,7 +84,7 @@ export default function Signup() {
                 type="text"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Choose a username"
                 required
                 minLength={3}
@@ -97,7 +97,7 @@ export default function Signup() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Enter your email"
                 required
               />
@@ -109,7 +109,7 @@ export default function Signup() {
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Create a password"
                 required
                 minLength={6}
@@ -122,7 +122,7 @@ export default function Signup() {
                 type="password"
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Confirm your password"
                 required
               />
@@ -131,7 +131,7 @@ export default function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-indigo-600 text-white rounded-md font-semibold hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 bg-purple-600 text-white rounded-md font-semibold hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Creating Account...' : 'Create Account'}
             </button>
@@ -163,7 +163,7 @@ export default function Signup() {
 
           <p className="mt-6 text-center text-slate-400 text-sm sm:text-base">
             Already have account?{' '}
-            <Link to="/login" className="text-indigo-500 hover:text-indigo-400">
+            <Link to="/login" className="text-purple-500 hover:text-purple-400">
               Login
             </Link>
           </p>

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import DashboardLayout from '../components/DashboardLayout';
+import ResultChart from '../components/ResultChart';
 import { useSettings } from '../context/SettingsContext';
-import { Bot, User } from 'lucide-react';
+import { Bot, User, Trophy, RotateCcw, LayoutDashboard, Clock, Target, AlertCircle, Flame } from 'lucide-react';
 import api from '../services/api';
 
 export default function AIGame() {
@@ -22,6 +23,7 @@ export default function AIGame() {
   const [wpm, setWpm] = useState(0);
   const [accuracy, setAccuracy] = useState(100);
   const [mistakes, setMistakes] = useState(0);
+  const [chartData, setChartData] = useState({ time: [], wpm: [], raw: [] });
 
   const [coachFeedback, setCoachFeedback] = useState(null);
   const [coachLoading, setCoachLoading] = useState(false);
@@ -35,6 +37,11 @@ export default function AIGame() {
   // Refs for timer interval to access latest state without resetting interval
   const latestInputLength = useRef(input.length);
   const latestTimeElapsed = useRef(timeElapsed);
+  
+  const statsRef = useRef({ wpm: 0, accuracy: 100, mistakes: 0 });
+  useEffect(() => {
+    statsRef.current = { wpm, accuracy, mistakes };
+  }, [wpm, accuracy, mistakes]);
 
   useEffect(() => {
     latestInputLength.current = input.length;
@@ -68,7 +75,16 @@ export default function AIGame() {
     let timer;
     if (started && !finished) {
       timer = setInterval(() => {
-        setTimeElapsed(prev => prev + 1);
+        setTimeElapsed(prev => {
+          const newTime = prev + 1;
+          // Record chart data
+          setChartData(prevData => ({
+            time: [...prevData.time, `${newTime}s`],
+            wpm: [...prevData.wpm, statsRef.current.wpm],
+            raw: [...prevData.raw, statsRef.current.accuracy]
+          }));
+          return newTime;
+        });
         
         // Bot Logic
         setBotProgress(prev => {
@@ -79,7 +95,6 @@ export default function AIGame() {
             charsPerSecond = (60 * 5) / 60; // 60 WPM * 5 chars per word / 60 seconds
           } else {
             // Adaptive: tries to stay slightly ahead or behind the player's current speed
-            // If player is at 0, bot types slowly to encourage them
             const playerCharsPerSec = latestInputLength.current / (latestTimeElapsed.current || 1);
             charsPerSecond = Math.max(1, playerCharsPerSec * (Math.random() * 0.4 + 0.85)); 
           }
@@ -151,15 +166,6 @@ export default function AIGame() {
       });
     }
   }, [finished, wpm, accuracy, settings.difficulty]);
-  
-  // Also check if bot finished
-  useEffect(() => {
-    if (botProgress >= text.length && text.length > 0) {
-       // If we want the game to end when the bot finishes first:
-       // setFinished(true); 
-       // But usually we let the player finish.
-    }
-  }, [botProgress, text.length]);
 
   const handleInputChange = (e) => {
     if (!started) setStarted(true);
@@ -174,116 +180,278 @@ export default function AIGame() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center relative selection:bg-indigo-500/30">
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-        <div className="text-center p-8 rounded-3xl bg-slate-900/40 border border-white/10 backdrop-blur-2xl shadow-2xl">
-          <Bot className="w-14 h-14 text-indigo-400 animate-bounce mx-auto mb-4" />
-          <h2 className="text-xl sm:text-2xl font-bold font-display text-white mb-2">Synthesizing Prompt Lore...</h2>
-          <p className="text-xs sm:text-sm text-slate-400 font-mono">Generating a high-velocity {settings.topic} track via AI engine</p>
+      <DashboardLayout>
+        <div className="p-6 flex items-center justify-center" style={{ 
+          minHeight: '100vh', 
+          backgroundColor: 'var(--bg-base)' 
+        }}>
+          <div className="panel text-center" style={{ 
+            padding: '48px 32px',
+            borderWidth: '1.5px',
+            maxWidth: '480px'
+          }}>
+            <Bot size={48} style={{ 
+              color: 'var(--accent)',
+              margin: '0 auto 16px',
+              animation: 'pulse 2s ease-in-out infinite'
+            }} />
+            <h2 className="text-2xl font-semibold mb-2" style={{ 
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Generating AI Text
+            </h2>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Creating a {settings.topic} prompt for your race...
+            </p>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
   if (finished) {
     const playerWon = input.length === text.length && botProgress < text.length;
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-        <Navbar />
-
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-10 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] text-center">
-            <h1 className="text-3xl sm:text-4xl font-black font-display text-white mb-2">Ghost Race Concluded</h1>
-            <h2 className={`text-xl sm:text-2xl font-bold mb-8 font-mono ${playerWon ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {playerWon ? '🏆 You Outpaced the Ghost Bot!' : '🤖 Ghost Bot Claimed Victory!'}
-            </h2>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 font-mono mb-8">
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1">Your Speed</p>
-                <p className="text-2xl sm:text-3xl font-black text-indigo-300">{wpm}</p>
-                <span className="text-[10px] text-slate-500 font-normal">WPM</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1">Bot Speed</p>
-                <p className="text-2xl sm:text-3xl font-black text-purple-300">{botWpm}</p>
-                <span className="text-[10px] text-slate-500 font-normal">WPM</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1">Accuracy</p>
-                <p className="text-2xl sm:text-3xl font-black text-emerald-400">{accuracy}%</p>
-                <span className="text-[10px] text-slate-500 font-normal">Precision</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1">Elapsed</p>
-                <p className="text-2xl sm:text-3xl font-black text-white">{timeElapsed}s</p>
-                <span className="text-[10px] text-slate-500 font-normal">Time</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 mb-8 font-mono">
-              <button
-                type="button"
-                onClick={() => navigate('/ai-practice')}
-                className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
-              >
-                Race Again
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard')}
-                className="flex-1 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer"
-              >
-                Return to Dashboard
-              </button>
-            </div>
-
-            {/* AI Coach Feedback Section */}
-            <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-6 text-left shadow-lg">
-              <div className="flex items-center gap-3 mb-4">
-                <Bot className="w-6 h-6 text-indigo-400" />
-                <h3 className="text-lg font-bold font-display text-white">AI Coach Diagnostic</h3>
-              </div>
-              
-              {coachLoading ? (
-                <div className="animate-pulse space-y-2">
-                  <div className="h-4 bg-white/5 rounded w-3/4" />
-                  <div className="h-4 bg-white/5 rounded w-1/2" />
-                </div>
-              ) : coachFeedback ? (
+      <DashboardLayout>
+        <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+          {/* Header */}
+          <div className="mb-5">
+            <h1 className="text-3xl font-semibold mb-2" style={{ 
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Race Complete
+            </h1>
+            <div className="flex items-center gap-2 text-sm" style={{ 
+              color: playerWon ? 'var(--accent)' : 'var(--error)',
+              fontWeight: '600'
+            }}>
+              {playerWon ? (
                 <>
-                  <p className="text-slate-300 text-sm mb-6 italic border-l-2 border-indigo-400 pl-3.5 py-1">
-                    "{coachFeedback.feedback}"
-                  </p>
-                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
-                    <h4 className="text-sm font-bold text-indigo-300 mb-1">Targeted Weakness Drill</h4>
-                    <p className="text-xs text-slate-400 font-mono mb-4">A custom training track generated targeting the keys you hesitated on or missed.</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setText(coachFeedback.practiceText);
-                        setInput('');
-                        setStarted(false);
-                        setFinished(false);
-                        setTimeElapsed(0);
-                        setBotProgress(0);
-                        setCoachFeedback(null);
-                        missedKeysMap.current = {};
-                      }}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
-                    >
-                      Start Targeted Drill Race
-                    </button>
-                  </div>
+                  <Trophy size={16} style={{ color: 'var(--accent)' }} />
+                  <span>You beat the AI!</span>
                 </>
               ) : (
-                <p className="text-xs text-slate-400 font-mono">Telemetry feedback synced with profile.</p>
+                <>
+                  <Bot size={16} style={{ color: 'var(--error)' }} />
+                  <span>AI won this round</span>
+                </>
               )}
             </div>
           </div>
+
+          {/* Results Container - Full Width */}
+          <div>
+            {/* Stats Icon */}
+            {/* <div className="flex justify-center mb-6">
+              <div 
+                className="w-16 h-16 rounded-lg flex items-center justify-center"
+                style={{ 
+                  backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                  border: '1.5px solid var(--accent)'
+                }}
+              >
+                <Trophy size={32} style={{ color: 'var(--accent)' }} />
+              </div>
+            </div> */}
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <User size={14} style={{ color: 'var(--accent)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Your Speed
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {wpm}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>WPM</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Bot size={14} style={{ color: 'var(--text-primary)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Bot Speed
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {botWpm}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>WPM</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Target size={14} style={{ color: 'var(--success)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Accuracy
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--success)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {accuracy}%
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Precision</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Clock size={14} style={{ color: 'var(--text-primary)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Time
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {timeElapsed}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Seconds</div>
+              </div>
+            </div>
+
+            {/* Chart */}
+            <div className="panel mb-6" style={{ padding: '24px', borderWidth: '1.5px' }}>
+              <h3 className="text-sm font-semibold mb-4" style={{ 
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Performance Over Time
+              </h3>
+              <ResultChart data={{
+                series1Name: 'WPM',
+                series2Name: 'Accuracy (%)',
+                time: chartData.time,
+                wpm: chartData.wpm,
+                raw: chartData.raw
+              }} />
+            </div>
+
+            {/* AI Coach Feedback */}
+            {(coachLoading || coachFeedback) && (
+              <div className="panel mb-6" style={{ padding: '24px', borderWidth: '1.5px' }}>
+                <div className="flex items-center gap-2 mb-4">
+                  <Bot size={20} style={{ color: 'var(--accent)' }} />
+                  <h3 className="text-sm font-semibold" style={{ 
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    AI Coach Feedback
+                  </h3>
+                </div>
+                
+                {coachLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-4 rounded" style={{ backgroundColor: 'var(--bg-base)', width: '75%' }} />
+                    <div className="h-4 rounded" style={{ backgroundColor: 'var(--bg-base)', width: '50%' }} />
+                  </div>
+                ) : coachFeedback ? (
+                  <>
+                    <p className="text-sm mb-4 italic" style={{ 
+                      color: 'var(--text-primary)',
+                      borderLeft: '2px solid var(--accent)',
+                      paddingLeft: '12px',
+                      lineHeight: '1.6'
+                    }}>
+                      "{coachFeedback.feedback}"
+                    </p>
+                    
+                    {coachFeedback.practiceText && (
+                      <div className="panel" style={{ 
+                        padding: '16px',
+                        backgroundColor: 'var(--bg-base)',
+                        borderWidth: '1px'
+                      }}>
+                        <h4 className="text-xs font-semibold mb-2" style={{ 
+                          color: 'var(--accent)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          Targeted Practice Drill
+                        </h4>
+                        <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                          Custom text focusing on your weak keys
+                        </p>
+                        <button
+                          onClick={() => {
+                            setText(coachFeedback.practiceText);
+                            setInput('');
+                            setStarted(false);
+                            setFinished(false);
+                            setTimeElapsed(0);
+                            setBotProgress(0);
+                            setCoachFeedback(null);
+                            missedKeysMap.current = {};
+                          }}
+                          className="btn-primary w-full ai-game-drill-btn"
+                          style={{ 
+                            height: '40px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            backgroundColor: 'var(--accent)',
+                            color: 'var(--bg-base)',
+                            borderColor: 'var(--accent)',
+                            fontFamily: 'var(--font-ui)'
+                          }}
+                        >
+                          Start Drill Race
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : null}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button
+                onClick={() => navigate('/ai-practice')}
+                className="btn-primary flex items-center justify-center gap-2 ai-game-btn"
+                style={{ 
+                  height: '52px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}
+              >
+                <RotateCcw size={18} />
+                <span>Race Again</span>
+              </button>
+
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="btn-secondary flex items-center justify-center gap-2 ai-game-btn-secondary"
+                style={{ 
+                  height: '52px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  borderWidth: '1.5px',
+                  fontFamily: 'var(--font-ui)'
+                }}
+              >
+                <LayoutDashboard size={18} />
+                <span>Back to Dashboard</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
@@ -291,96 +459,280 @@ export default function AIGame() {
   const botProgressPct = text.length > 0 ? (botProgress / text.length) * 100 : 0;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Specular Ambient Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[85vw] max-w-4xl h-[420px] bg-indigo-600/15 blur-[150px] pointer-events-none rounded-full -z-10" />
-      <Navbar />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Duel Progress Trackers */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-5 sm:p-6 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] mb-6 font-mono space-y-4">
-          <div>
-            <div className="flex justify-between text-xs mb-1.5 font-bold text-indigo-300">
-              <div className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-indigo-400" /> You (Player)</div>
-              <div>{wpm} WPM</div>
-            </div>
-            <div className="w-full bg-white/[0.05] border border-white/10 rounded-full h-3 overflow-hidden p-[1px]">
-              <div className="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-200" style={{ width: `${playerProgressPct}%` }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs mb-1.5 font-bold text-purple-300">
-              <div className="flex items-center gap-1.5"><Bot className="w-3.5 h-3.5 text-purple-400" /> Ghost Bot ({settings.botSpeed})</div>
-              <div>{botWpm} WPM</div>
-            </div>
-            <div className="w-full bg-white/[0.05] border border-white/10 rounded-full h-3 overflow-hidden p-[1px]">
-              <div className="bg-gradient-to-r from-purple-500 to-rose-400 h-full rounded-full transition-all duration-500" style={{ width: `${botProgressPct}%` }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Real-time Telemetry Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 font-mono">
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase">Time Elapsed</span>
-            <span className="block text-2xl font-black text-white mt-1">{timeElapsed}s</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase">Your Velocity</span>
-            <span className="block text-2xl font-black text-indigo-300 mt-1">{wpm} <span className="text-xs font-normal text-slate-500">WPM</span></span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase">Accuracy</span>
-            <span className="block text-2xl font-black text-emerald-400 mt-1">{accuracy}%</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase">Mistakes</span>
-            <span className="block text-2xl font-black text-rose-400 mt-1">{mistakes}</span>
-          </div>
-        </div>
-
-        {/* Text Prompt Target Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] mb-6">
-          <p className="text-xl sm:text-2xl leading-relaxed font-mono relative select-none">
-            {text.split('').map((char, index) => {
-              let color = 'text-slate-500';
-              if (index < input.length) {
-                color = input[index] === char ? 'text-emerald-400 font-semibold' : 'text-rose-400 bg-rose-500/20 rounded';
-              }
-              const isPlayerCursor = index === input.length;
-              const isBotCursor = index === Math.floor(botProgress);
-              
-              return (
-                <span key={index} className="relative">
-                  {isBotCursor && (
-                    <span className="absolute -left-1 -bottom-1 w-2 h-1 bg-purple-400 animate-pulse rounded-full" />
-                  )}
-                  {isPlayerCursor && (
-                    <span className="cursor-blink absolute -left-0.5 top-0 bottom-0 bg-indigo-400 w-0.5" aria-hidden="true" />
-                  )}
-                  <span className={color}>{char}</span>
-                </span>
-              );
-            })}
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+        {/* Header */}
+        <div className="mb-5">
+          <h1 className="text-3xl font-semibold mb-2" style={{ 
+            color: 'var(--text-primary)',
+            fontFamily: 'var(--font-ui)'
+          }}>
+            AI Race
+          </h1>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Race against the Ghost AI - {settings.botSpeed === 'adaptive' ? 'Adaptive Mode' : 'Fixed 60 WPM'}
           </p>
         </div>
 
-        {/* Keystroke Receiver Input */}
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={handleInputChange}
-          disabled={finished}
-          placeholder="Start typing to begin the race against Ghost AI..."
-          className="w-full px-6 py-4 rounded-2xl bg-white/[0.04] border border-white/15 focus:outline-none focus:border-indigo-400/60 focus:bg-white/[0.07] text-white font-mono text-lg sm:text-xl resize-none backdrop-blur-md transition-all shadow-xl"
-          rows={3}
-          autoFocus
-        />
+        {/* Game Container - Full Width */}
+        <div>
+          {/* Progress Bars */}
+          <div className="panel mb-5" style={{ padding: '20px', borderWidth: '1.5px' }}>
+            <div className="mb-4">
+              <div className="flex justify-between text-xs mb-2 font-medium" style={{ 
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                <div className="flex items-center gap-1.5">
+                  <User size={12} /> You
+                </div>
+                <div>{wpm} WPM</div>
+              </div>
+              <div className="w-full h-3 rounded-full overflow-hidden" style={{ 
+                backgroundColor: 'var(--bg-base)',
+                border: '1px solid var(--border)'
+              }}>
+                <div 
+                  className="h-full transition-all duration-200" 
+                  style={{ 
+                    width: `${playerProgressPct}%`,
+                    backgroundColor: 'var(--accent)'
+                  }} 
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs mb-2 font-medium" style={{ 
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                <div className="flex items-center gap-1.5">
+                  <Bot size={12} /> Ghost AI
+                </div>
+                <div>{botWpm} WPM</div>
+              </div>
+              <div className="w-full h-3 rounded-full overflow-hidden" style={{ 
+                backgroundColor: 'var(--bg-base)',
+                border: '1px solid var(--border)'
+              }}>
+                <div 
+                  className="h-full transition-all duration-500" 
+                  style={{ 
+                    width: `${botProgressPct}%`,
+                    backgroundColor: 'var(--text-muted)'
+                  }} 
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Bar */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Clock size={12} style={{ color: 'var(--text-primary)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Time
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {timeElapsed}s
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Flame size={12} style={{ color: 'var(--accent)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Speed
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {wpm}
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Target size={12} style={{ color: 'var(--success)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Accuracy
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--success)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {accuracy}%
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <AlertCircle size={12} style={{ color: 'var(--error)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Mistakes
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--error)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {mistakes}
+              </div>
+            </div>
+          </div>
+
+          {/* Text Display */}
+          <div className="panel mb-5" style={{ 
+            padding: '32px',
+            borderWidth: '1.5px'
+          }}>
+            <p className="text-xl leading-relaxed select-none" style={{ 
+              fontFamily: 'var(--font-mono)',
+              color: 'var(--text-primary)'
+            }}>
+              {text.split('').map((char, index) => {
+                let colorStyle = { color: 'var(--text-untyped)' };
+                let bgStyle = {};
+                
+                if (index < input.length) {
+                  if (input[index] === char) {
+                    colorStyle = { color: 'var(--accent)', fontWeight: '600' };
+                  } else {
+                    colorStyle = { color: 'var(--error)' };
+                    bgStyle = { 
+                      backgroundColor: 'rgba(229, 98, 106, 0.15)',
+                      borderRadius: '3px',
+                      padding: '2px 1px'
+                    };
+                  }
+                }
+                
+                const isPlayerCursor = index === input.length;
+                const isBotCursor = index === Math.floor(botProgress);
+                
+                return (
+                  <span key={index} className="relative" style={{ ...colorStyle, ...bgStyle }}>
+                    {isBotCursor && (
+                      <span 
+                        className="absolute w-1.5 h-1.5 rounded-full"
+                        style={{ 
+                          backgroundColor: 'var(--text-muted)',
+                          left: '-4px',
+                          bottom: '-2px',
+                          opacity: '0.6'
+                        }} 
+                      />
+                    )}
+                    {isPlayerCursor && (
+                      <span
+                        className="cursor-blink absolute -left-0.5 top-0 bottom-0 w-0.5"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {char}
+                  </span>
+                );
+              })}
+            </p>
+          </div>
+
+          {/* Input Area */}
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={handleInputChange}
+            disabled={finished}
+            placeholder="Start typing to race against the AI..."
+            className="input-field w-full resize-none ai-game-input"
+            style={{
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '16px',
+              lineHeight: '1.6'
+            }}
+            rows={4}
+            autoFocus
+          />
+        </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        /* Keyboard Focus States */
+        .ai-game-input:focus-visible,
+        .ai-game-btn:focus-visible,
+        .ai-game-btn-secondary:focus-visible,
+        .ai-game-drill-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        /* Hover States */
+        .ai-game-btn:hover:not(:disabled),
+        .ai-game-drill-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .ai-game-btn:active:not(:disabled),
+        .ai-game-drill-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        .ai-game-btn-secondary:hover:not(:disabled) {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        /* Input Focus */
+        .ai-game-input:focus {
+          border-color: var(--accent) !important;
+          background-color: var(--bg-surface) !important;
+        }
+
+        /* Custom Scrollbar for Input */
+        .ai-game-input::-webkit-scrollbar {
+          width: 8px;
+        }
+
+        .ai-game-input::-webkit-scrollbar-track {
+          background: var(--bg-base);
+          border-radius: 4px;
+        }
+
+        .ai-game-input::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 4px;
+        }
+
+        .ai-game-input::-webkit-scrollbar-thumb:hover {
+          background: var(--text-muted);
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+          .ai-game-btn,
+          .ai-game-btn-secondary {
+            height: 48px !important;
+            font-size: 14px !important;
+          }
+          
+          .ai-game-drill-btn {
+            height: 36px !important;
+          }
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }

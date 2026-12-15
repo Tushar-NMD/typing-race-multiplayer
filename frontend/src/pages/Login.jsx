@@ -39,7 +39,7 @@ export default function Login() {
       <Navbar />
       <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 pt-20 pb-8">
         <div className="w-full max-w-md bg-white/5 backdrop-blur-md border border-white/10 rounded-md p-5 sm:p-8 shadow-lg">
-          <Link to="/" className="block text-center text-2xl sm:text-3xl font-bold text-indigo-500 mb-2">
+          <Link to="/" className="block text-center text-2xl sm:text-3xl font-bold text-purple-500 mb-2">
             TYPEVERSE
           </Link>
           <h2 className="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8">Welcome Back</h2>
@@ -57,7 +57,7 @@ export default function Login() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Enter your email"
                 required
               />
@@ -69,7 +69,7 @@ export default function Login() {
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-indigo-400/50 text-white placeholder:text-slate-400"
+                className="w-full px-4 py-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-md focus:outline-none focus:border-purple-400/50 text-white placeholder:text-slate-400"
                 placeholder="Enter your password"
                 required
               />
@@ -85,7 +85,7 @@ export default function Login() {
                 />
                 <span className="text-sm">Remember me</span>
               </label>
-              <Link to="/forgot-password" className="text-sm text-indigo-500 hover:text-indigo-400">
+              <Link to="/forgot-password" className="text-sm text-purple-500 hover:text-purple-400">
                 Forgot Password?
               </Link>
             </div>
@@ -93,7 +93,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-indigo-600 text-white rounded-md font-semibold hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 bg-purple-600 text-white rounded-md font-semibold hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Logging in...' : 'Login'}
             </button>
@@ -125,7 +125,7 @@ export default function Login() {
 
           <p className="mt-6 text-center text-slate-400 text-sm sm:text-base">
             Don't have account?{' '}
-            <Link to="/signup" className="text-indigo-500 hover:text-indigo-400">
+            <Link to="/signup" className="text-purple-500 hover:text-purple-400">
               Signup
             </Link>
           </p>

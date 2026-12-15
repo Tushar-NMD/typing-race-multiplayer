@@ -1,204 +1,359 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { Calendar, Clock, ArrowLeft, Trophy, Activity, ChevronLeft, ChevronRight, Zap, Target } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import {
+  Clock, Award, TrendingUp, RefreshCw, Target, Zap,
+  AlertCircle, History as HistoryIcon, Bot, Users
+} from 'lucide-react';
 import { matchService } from '../services/matchService';
 
 export default function History() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(0);
+  const [error, setError] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
+
+  const fetchHistory = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const response = await matchService.getUserHistory(50);
+      if (response.success && Array.isArray(response.data)) {
+        setHistory(response.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch history:', err);
+      setError('Failed to load match history');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        setLoading(true);
-        const response = await matchService.getUserHistory(10, page * 10);
-        if (response.success && Array.isArray(response.data)) {
-          setHistory(response.data);
-        } else {
-          setHistory([]);
-        }
-      } catch (error) {
-        console.error('Failed to fetch history:', error);
-        setHistory([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchHistory();
-  }, [page]);
+  }, []);
+
+  const filteredHistory = useMemo(() => {
+    if (activeFilter === 'all') return history;
+    return history.filter((item) => {
+      const mode = (item.mode || 'practice').toLowerCase();
+      if (activeFilter === 'practice') return mode.includes('practice') || mode === 'solo';
+      if (activeFilter === 'ai') return mode.includes('ai') || mode.includes('bot') || mode.includes('ghost');
+      if (activeFilter === 'multiplayer') return mode.includes('multi');
+      return true;
+    });
+  }, [history, activeFilter]);
+
+  const stats = useMemo(() => {
+    if (!history.length) return { total: 0, bestWpm: 0, avgAccuracy: 0 };
+    const bestWpm = Math.max(...history.map((item) => Number(item.wpm || 0)));
+    const avgAccuracy = Math.round(
+      history.reduce((sum, item) => sum + Number(item.accuracy || 0), 0) / history.length
+    );
+    return { total: history.length, bestWpm, avgAccuracy };
+  }, [history]);
+
+  const filterTabs = [
+    { id: 'all', label: 'All Matches', icon: HistoryIcon },
+    { id: 'practice', label: 'Practice', icon: Target },
+    { id: 'ai', label: 'Ghost AI', icon: Bot },
+    { id: 'multiplayer', label: 'Multiplayer', icon: Users }
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Specular Ambient Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-0 left-10 w-[35vw] h-[350px] bg-purple-600/10 blur-[150px] pointer-events-none rounded-full -z-10" />
-
-      <Navbar />
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-8">
-          <Link 
-            to="/dashboard" 
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-slate-400 hover:text-white transition-colors group px-3.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 text-indigo-400" />
-            <span>Back to Dashboard</span>
-          </Link>
-        </div>
-
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
         {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono uppercase tracking-wider mb-4 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
-            <Clock size={13} className="text-indigo-400" />
-            <span>Telemetry Archives</span>
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold mb-2" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Match History
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              View all your past typing races and performance
+            </p>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black font-display tracking-tight text-white mb-3">
-            Race <span className="bg-gradient-to-r from-indigo-300 via-purple-300 to-cyan-300 bg-clip-text text-transparent">History</span>
-          </h1>
-
-          <p className="text-xs sm:text-sm md:text-base text-slate-400 font-mono max-w-xl mx-auto leading-relaxed">
-            Chronological audit of every match run. Keystroke telemetry, final standings, and accuracy analytics.
-          </p>
+          <button
+            onClick={fetchHistory}
+            disabled={loading}
+            className="btn-secondary flex items-center justify-center gap-2 history-refresh-btn self-start sm:self-auto"
+            style={{
+              height: '36px',
+              fontSize: '13px',
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-ui)'
+            }}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </button>
         </div>
 
-        {/* Telemetry Table Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs sm:text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/[0.02] text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="py-4 px-4 sm:px-6">Timestamp</th>
-                  <th className="py-4 px-4 sm:px-6">Mode</th>
-                  <th className="py-4 px-4 sm:px-6 text-right">Speed</th>
-                  <th className="py-4 px-4 sm:px-6 text-right">Accuracy</th>
-                  <th className="py-4 px-4 sm:px-6 text-right">Result</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {loading ? (
-                  <>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <tr key={i} className="animate-pulse">
-                        <td className="py-4 px-4 sm:px-6"><div className="w-24 h-4 bg-white/5 rounded" /></td>
-                        <td className="py-4 px-4 sm:px-6"><div className="w-20 h-4 bg-white/5 rounded" /></td>
-                        <td className="py-4 px-4 sm:px-6 text-right"><div className="w-16 h-4 bg-white/5 rounded ml-auto" /></td>
-                        <td className="py-4 px-4 sm:px-6 text-right"><div className="w-12 h-4 bg-white/5 rounded ml-auto" /></td>
-                        <td className="py-4 px-4 sm:px-6 text-right"><div className="w-16 h-4 bg-white/5 rounded ml-auto" /></td>
-                      </tr>
-                    ))}
-                  </>
-                ) : history.length > 0 ? (
-                  history.map((result, index) => {
-                    const isWinner = result.position === 1;
-                    return (
-                      <tr key={index} className="hover:bg-white/[0.03] transition-colors">
-                        <td className="py-4 px-4 sm:px-6">
-                          <div className="flex items-center gap-2 text-slate-300">
-                            <Calendar size={14} className="text-slate-500" />
-                            <span>
-                              {new Date(result.createdAt).toLocaleDateString([], { 
-                                month: 'short', 
-                                day: 'numeric', 
-                                year: 'numeric',
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              })}
-                            </span>
-                          </div>
-                        </td>
+        {error && (
+          <div className="panel mb-5 flex items-center gap-2" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(229, 98, 106, 0.1)',
+            borderColor: 'var(--error)',
+            borderWidth: '1.5px'
+          }}>
+            <AlertCircle size={14} style={{ color: 'var(--error)' }} />
+            <span className="text-sm" style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)' }}>
+              {error}
+            </span>
+          </div>
+        )}
 
-                        <td className="py-4 px-4 sm:px-6">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 border border-indigo-500/20 text-indigo-300">
-                            <Zap size={11} className="text-indigo-400" />
-                            Multiplayer
-                          </span>
-                        </td>
-
-                        <td className="py-4 px-4 sm:px-6 text-right">
-                          <span className="font-black text-white text-base">
-                            {result.wpm}
-                          </span>
-                          <span className="text-[10px] text-slate-500 ml-1">WPM</span>
-                        </td>
-
-                        <td className="py-4 px-4 sm:px-6 text-right">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold ${
-                            result.accuracy >= 97
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/20'
-                          }`}>
-                            {result.accuracy}%
-                          </span>
-                        </td>
-
-                        <td className="py-4 px-4 sm:px-6 text-right">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            isWinner
-                              ? 'bg-amber-400/15 border border-amber-400/30 text-amber-300 shadow-sm'
-                              : 'bg-white/[0.04] border border-white/10 text-slate-400'
-                          }`}>
-                            {isWinner ? '🏆 Champion' : `Rank #${result.position || '-'}`}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="py-16 px-4 text-center">
-                      <Clock size={32} className="mx-auto mb-3 text-slate-600" />
-                      <h4 className="text-base font-bold text-white mb-1">No Matches in Log</h4>
-                      <p className="text-xs text-slate-400 font-mono max-w-sm mx-auto mb-6">
-                        Complete your first race to record telemetry in this log.
-                      </p>
-                      <Link
-                        to="/multiplayer"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold text-xs shadow-md shadow-indigo-500/25"
-                      >
-                        Enter Multiplayer Arena
-                      </Link>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+        {/* Quick Stats Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Clock size={13} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Total Races
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-mono)'
+            }}>
+              {stats.total}
+            </div>
           </div>
 
-          {/* Pagination Footer */}
-          <div className="p-4 sm:p-5 border-t border-white/10 bg-white/[0.01] flex items-center justify-between font-mono text-xs">
-            <span className="text-slate-400">
-              Page <strong className="text-white">{page + 1}</strong>
-            </span>
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Zap size={13} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Best Speed
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{
+              color: 'var(--accent)',
+              fontFamily: 'var(--font-mono)'
+            }}>
+              {stats.bestWpm} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>WPM</span>
+            </div>
+          </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage(Math.max(0, page - 1))}
-                disabled={page === 0 || loading}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
-              >
-                <ChevronLeft size={14} />
-                <span>Prev</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPage(page + 1)}
-                disabled={loading || history.length < 10}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
-              >
-                <span>Next</span>
-                <ChevronRight size={14} />
-              </button>
+          <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+            <div className="flex items-center justify-center gap-1.5 mb-1">
+              <Target size={13} style={{ color: 'var(--accent)' }} />
+              <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Avg Accuracy
+              </span>
+            </div>
+            <div className="text-2xl font-bold" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-mono)'
+            }}>
+              {stats.avgAccuracy}%
             </div>
           </div>
         </div>
+
+        {/* Mode Filter Tabs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          {filterTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = activeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveFilter(tab.id)}
+                className="flex items-center justify-center gap-2 py-3 px-3 rounded transition-all history-tab"
+                style={{
+                  backgroundColor: isSelected ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                  borderWidth: '1.5px',
+                  borderStyle: 'solid',
+                  borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
+                  color: isSelected ? 'var(--accent)' : 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  cursor: 'pointer'
+                }}
+              >
+                <Icon size={16} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* History Table Panel */}
+        <div className="panel overflow-hidden" style={{ padding: 0, borderWidth: '1.5px' }}>
+          {loading ? (
+            <div className="text-center py-14">
+              <div className="animate-spin rounded-full h-10 w-10 mx-auto mb-3" style={{
+                border: '2px solid var(--border)',
+                borderTopColor: 'var(--accent)'
+              }} />
+              <p className="text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Loading match history...
+              </p>
+            </div>
+          ) : filteredHistory.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr style={{
+                    borderBottom: '1.5px solid var(--border)',
+                    backgroundColor: 'var(--bg-base)',
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-ui)',
+                    fontSize: '12px'
+                  }}>
+                    <th className="py-3.5 px-4 sm:px-6 font-medium uppercase">Date</th>
+                    <th className="py-3.5 px-4 sm:px-6 font-medium uppercase">Mode</th>
+                    <th className="py-3.5 px-4 sm:px-6 text-right font-medium uppercase">Speed</th>
+                    <th className="py-3.5 px-4 sm:px-6 text-right font-medium uppercase">Accuracy</th>
+                    <th className="py-3.5 px-4 sm:px-6 text-right font-medium uppercase">Rank</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredHistory.map((result, index) => (
+                    <tr
+                      key={result._id || index}
+                      className="history-row transition-colors"
+                      style={{
+                        borderBottom: index < filteredHistory.length - 1 ? '1px solid var(--border)' : 'none'
+                      }}
+                    >
+                      <td className="py-3.5 px-4 sm:px-6 text-sm" style={{
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-mono)'
+                      }}>
+                        <span className="inline-flex items-center gap-2">
+                          <Clock size={14} style={{ color: 'var(--text-muted)' }} />
+                          <span>{new Date(result.createdAt).toLocaleDateString()}</span>
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 sm:px-6">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold capitalize" style={{
+                          backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                          border: '1px solid var(--accent)',
+                          color: 'var(--accent)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          {result.mode || 'Practice'}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 sm:px-6 text-right" style={{ fontFamily: 'var(--font-mono)' }}>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-base" style={{ color: 'var(--accent)' }}>
+                          <TrendingUp size={14} />
+                          <span>{result.wpm}</span>
+                        </span>
+                        <span className="text-xs ml-1" style={{ color: 'var(--text-muted)' }}>WPM</span>
+                      </td>
+
+                      <td className="py-3.5 px-4 sm:px-6 text-right" style={{ fontFamily: 'var(--font-mono)' }}>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold" style={{
+                          backgroundColor: result.accuracy >= 95 ? 'rgba(242, 183, 5, 0.12)' : 'var(--bg-base)',
+                          border: `1px solid ${result.accuracy >= 95 ? 'var(--accent)' : 'var(--border)'}`,
+                          color: result.accuracy >= 95 ? 'var(--accent)' : 'var(--text-primary)'
+                        }}>
+                          {result.accuracy}%
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 sm:px-6 text-right" style={{ fontFamily: 'var(--font-mono)' }}>
+                        {result.position === 1 ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold" style={{
+                            backgroundColor: 'var(--accent)',
+                            color: 'var(--bg-base)',
+                            fontFamily: 'var(--font-ui)'
+                          }}>
+                            <Award size={12} />
+                            <span>Winner</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                            #{result.position || '-'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-14 px-4">
+              <div className="w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4" style={{
+                backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                border: '1.5px solid var(--accent)'
+              }}>
+                <HistoryIcon size={28} style={{ color: 'var(--accent)' }} />
+              </div>
+              <h4 className="text-base font-semibold mb-2" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                No Matches Found
+              </h4>
+              <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
+                {activeFilter === 'all'
+                  ? 'No matches recorded yet. Start racing to build your history!'
+                  : 'No matches found for this mode yet.'}
+              </p>
+              <Link
+                to="/practice"
+                className="btn-primary inline-flex items-center gap-2 history-cta-btn"
+                style={{
+                  height: '40px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)',
+                  padding: '0 24px'
+                }}
+              >
+                <Zap size={16} />
+                <span>Start Practice</span>
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        .history-tab:focus-visible,
+        .history-refresh-btn:focus-visible,
+        .history-cta-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .history-tab:hover {
+          background-color: rgba(242, 183, 5, 0.08) !important;
+          border-color: var(--accent) !important;
+        }
+
+        .history-refresh-btn:hover:not(:disabled) {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        .history-cta-btn:hover {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .history-row:hover {
+          background-color: rgba(242, 183, 5, 0.05);
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }
+             

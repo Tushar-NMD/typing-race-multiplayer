@@ -1,0 +1,67 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        'bg-base': '#07060D',
+        'bg-surface': '#0F0D1A',
+        'bg-elevated': '#171428',
+        'primary': '#8B5CF6',
+        'accent': '#22D3EE',
+        'hot': '#F43F5E',
+        'text': '#F5F3FF',
+        'text-muted': '#9CA3C7',
+      },
+      fontFamily: {
+        display: ['Orbitron', 'Rajdhani', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
+      backgroundImage: {
+        'gradient-gaming': 'linear-gradient(90deg, #8B5CF6, #22D3EE)',
+        'gradient-gaming-vertical': 'linear-gradient(180deg, #8B5CF6, #22D3EE)',
+      },
+      borderRadius: {
+        'gaming': '12px',
+      },
+      boxShadow: {
+        'glow-primary': '0 0 20px rgba(139, 92, 246, 0.5)',
+        'glow-accent': '0 0 20px rgba(34, 211, 238, 0.5)',
+        'glow-hot': '0 0 20px rgba(244, 63, 94, 0.5)',
+      },
+      animation: {
+        'float': 'float 6s ease-in-out infinite',
+        'grid-move': 'grid-move 20s linear infinite',
+        'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
+        'scan': 'scan 8s linear infinite',
+        'count-up': 'count-up 0.5s ease-out',
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-20px)' },
+        },
+        'grid-move': {
+          '0%': { transform: 'translateY(0) translateZ(0)' },
+          '100%': { transform: 'translateY(50px) translateZ(0)' },
+        },
+        'pulse-glow': {
+          '0%, 100%': { opacity: '0.5', boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' },
+          '50%': { opacity: '1', boxShadow: '0 0 30px rgba(139, 92, 246, 0.6)' },
+        },
+        scan: {
+          '0%': { transform: 'translateY(-100%)' },
+          '100%': { transform: 'translateY(100vh)' },
+        },
+        'count-up': {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+    },
+  },
+  plugins: [],
+}

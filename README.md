@@ -1,145 +1,267 @@
-# 🌌 Typeverse - The Ultimate Typing Experience
+# TypeVerse — Multiplayer Typing Race Platform
 
-![Typeverse Hero](frontend/src/assets/hero.png)
-
-Typeverse is a next-generation multiplayer typing game that features real-time races against friends, global leaderboards, detailed analytics, and an intelligent **Ghost AI Typing Coach** powered by Google Gemini.
-
-Whether you want to race your friends or practice against an adaptive AI that learns your weaknesses, Typeverse provides a sleek, modern, and highly responsive environment to improve your typing speed.
+TypeVerse is a full-stack typing speed and accuracy web application built with **React**, **Tailwind CSS**, **Node.js**, **Express**, **MongoDB**, and **Socket.IO**. It supports instant typing tests on the landing page, solo practice, AI-assisted Ghost AI races, real-time multiplayer rooms, leaderboards, match history, friends, notifications, and customizable typing settings.
 
 ---
 
-## ✨ Features
+## Tech Stack
 
-- **🤖 Ghost AI Typing Coach**: Race against an adaptive AI that matches your speed. After the race, Gemini AI analyzes your mistakes and generates a custom practice paragraph targeting the exact keys you missed.
-- **🏎️ Real-Time Multiplayer**: Create custom rooms and race against friends with zero latency using WebSocket technology.
-- **📊 Advanced Analytics**: Track your WPM, accuracy, and consistency with detailed, interactive charts and match history.
-- **🏆 Global Leaderboards**: Compete for the top spot on the Hall of Fame.
-- **🎨 Beautiful UI & Theming**: Built with Tailwind CSS, featuring full Light/Dark mode support, glassmorphism, and buttery smooth animations.
-- **🔒 Secure Authentication**: JWT-based email/password authentication alongside Google OAuth integration.
+### Frontend
+- **React 19** with **Vite**
+- **Tailwind CSS** + custom CSS design tokens
+- **React Router** (`react-router-dom`) for client-side routing
+- **Axios** for REST API requests
+- **Socket.IO Client** (`socket.io-client`) for real-time multiplayer communication
+- **Apache ECharts** (`echarts`, `echarts-for-react`) for WPM and accuracy performance charts
+- **Lucide React** (`lucide-react`) for UI icons
+- **Google OAuth** (`@react-oauth/google`) for Google sign-in
 
----
-
-## 📸 Screenshots
-
-### Home Page & Landing
-![Home Page](frontend/src/assets/Screenshot%202026-07-18%20150900.png)
-
-### Authentication
-![Login / Auth](frontend/src/assets/Screenshot%202026-07-18%20150934.png)
-
-### Dashboard & Analytics
-![Dashboard](frontend/src/assets/Screenshot%202026-07-18%20151011.png)
-
-### All App Screenshots
-
-![Screenshot 1](frontend/src/assets/Screenshot%202026-07-18%20150900.png)
-![Screenshot 2](frontend/src/assets/Screenshot%202026-07-18%20150934.png)
-![Screenshot 3](frontend/src/assets/Screenshot%202026-07-18%20151011.png)
-![Screenshot 4](frontend/src/assets/Screenshot%202026-07-18%20151031.png)
-![Screenshot 5](frontend/src/assets/Screenshot%202026-07-18%20151043.png)
-![Screenshot 6](frontend/src/assets/Screenshot%202026-07-18%20151056.png)
-![Screenshot 7](frontend/src/assets/Screenshot%202026-07-18%20151350.png)
-![Screenshot 8](frontend/src/assets/Screenshot%202026-07-18%20151410.png)
-![Screenshot 9](frontend/src/assets/Screenshot%202026-07-18%20151428.png)
-![Screenshot 10](frontend/src/assets/Screenshot%202026-07-18%20151515.png)
-![Screenshot 11](frontend/src/assets/Screenshot%202026-07-18%20151523.png)
-![Screenshot 12](frontend/src/assets/Screenshot%202026-07-18%20151541.png)
-![Screenshot 13](frontend/src/assets/Screenshot%202026-07-18%20151557.png)
-![Screenshot 14](frontend/src/assets/Screenshot%202026-07-18%20151620.png)
-![Screenshot 15](frontend/src/assets/Screenshot%202026-07-18%20151707.png)
-![Screenshot 16](frontend/src/assets/Screenshot%202026-07-18%20151720.png)
-![Screenshot 17](frontend/src/assets/Screenshot%202026-07-18%20151734.png)
-![Screenshot 18](frontend/src/assets/Screenshot%202026-07-18%20151855.png)
-![Screenshot 19](frontend/src/assets/Screenshot%202026-07-18%20151944.png)
-![Screenshot 20](frontend/src/assets/Screenshot%202026-07-18%20152002.png)
-![Screenshot 21](frontend/src/assets/Screenshot%202026-07-18%20152014.png)
-![Screenshot 22](frontend/src/assets/Screenshot%202026-07-18%20152039.png)
-![Screenshot 23](frontend/src/assets/Screenshot%202026-07-18%20152101.png)
-![Screenshot 24](frontend/src/assets/Screenshot%202026-07-18%20152117.png)
-![Screenshot 25](frontend/src/assets/Screenshot%202026-07-18%20152213.png)
+### Backend
+- **Node.js** & **Express 5** (TypeScript)
+- **MongoDB** with **Mongoose** ODM
+- **Socket.IO** for room state, live player progress, countdowns, and match results
+- **JWT** (`jsonwebtoken`) & **bcryptjs** for authentication
+- **Google Auth Library** (`google-auth-library`) for verifying Google ID tokens
+- **Express Validator** (`express-validator`) for request validation
+- **Google Gemini SDK** (`@google/genai`) for AI-generated typing prompts and post-match coach feedback
 
 ---
 
-## 🛠️ Tech Stack
+## Features
 
-**Frontend:**
-- React (Vite)
-- Tailwind CSS
-- React Router DOM
-- Socket.IO Client
-- Lucide React (Icons)
-- Recharts (Analytics)
+1. **Landing Page Typing Test (`/`)**
+   - Immediate typing test with selectable durations (`15s`, `30s`, `60s`, `120s`)
+   - Interactive on-screen keyboard highlighting expected, pressed, and incorrect keys
+   - Real-time WPM, accuracy, and countdown timer
+   - Live and post-test WPM & accuracy chart powered by `ResultChart` (Apache ECharts)
 
-**Backend:**
-- Node.js & Express
-- MongoDB & Mongoose
-- Socket.IO (WebSockets)
-- Google Gen AI SDK (Gemini)
-- JWT & bcryptjs
+2. **Authentication (`/`, `AuthModal`)**
+   - Email/password Sign Up and Sign In
+   - Google OAuth sign-in
+   - Protected routes for authenticated pages
+
+3. **Dashboard (`/dashboard`)**
+   - Career stats overview (`Highest WPM`, `Average WPM`, `Accuracy`, `Games Played`)
+   - Quick navigation cards for `Solo Practice`, `Ghost AI`, and `Multiplayer`
+   - Recent matches summary
+   - Top navigation bar with `Back to Home`, real-time `NotificationBell`, and `Profile`
+
+4. **Solo Practice & Results (`/practice`, `/practice/game`)**
+   - Configurable difficulty (`easy`, `medium`, `hard`), duration, language (`english`, `spanish`, `french`, `german`), or custom text
+   - Live WPM, accuracy, mistakes, and timer
+   - Saved practice results and performance chart (`WPM` vs `Accuracy (%)`)
+
+5. **Ghost AI Race & AI Coach (`/ai-practice`, `/ai-practice/game`)**
+   - Topic selection (`sci-fi`, `cyberpunk`, `coding history`, `fantasy`) and text length (`easy`, `medium`, `hard`)
+   - AI-generated typing passages via `@google/genai`
+   - Opponent modes: `Adaptive` (adjusts to your speed) and `Fixed 60 WPM`
+   - Post-race AI Coach feedback with targeted practice drills based on missed keys
+
+6. **Multiplayer Lobby (`/multiplayer`)**
+   - **Create Room**: Configure max players (`2`, `4`, `6`, `8`), duration (`15s`, `30s`, `60s`, `120s`), language, optional password, and public/private visibility
+   - **Join Room**: Join directly using a 6-character room code
+   - **Public Rooms**: Browse open rooms, check player capacity/status, and join (with password prompt if locked)
+
+7. **Waiting Room (`/multiplayer/waiting`)**
+   - Displays 6-character room code, host indicator, sprint duration, language, and shareable invite link
+   - Real-time player list updates via Socket.IO (`room-state`, `player-joined`, `player-left`, `player-ready-status`, `all-players-ready`)
+   - Ready toggle for players and 3-second countdown (`game-starting`) triggered by the host
+
+8. **Multiplayer Race & Results (`/multiplayer/game`)**
+   - Real-time typing arena with live `Time`, `Speed`, `Accuracy`, and `Progress` stats
+   - Live Grid sidebar displaying real-time progress bars, WPM, and accuracy for all connected players
+   - Live performance graph during the race
+   - Final Standings podium with winner badge, WPM, accuracy, completion time, and velocity chart
+
+9. **Leaderboard (`/leaderboard`)**
+   - Tabs for `All-Time Global`, `Weekly Sprint`, `Monthly Season`, and `Friends Circle`
+   - Top 3 podium display, username search, and sorting (`Avg WPM`, `Peak WPM`, `Accuracy`, `Races`)
+
+10. **Match History (`/history`)**
+    - Summary metrics (`Total Races`, `Best Speed`, `Avg Accuracy`)
+    - Mode filters (`All Matches`, `Practice`, `Ghost AI`, `Multiplayer`)
+    - Match log table showing date, mode, speed, accuracy, and rank
+
+11. **Friends (`/friends`)**
+    - Search users by username and send friend requests
+    - Accept or decline incoming friend requests
+    - Manage connected friends and add suggested racers
+
+12. **Profile & Achievements (`/profile`)**
+    - View and edit display name and email
+    - Lifetime metrics (`Peak`, `Average`, `Accuracy`, `Races`, `Wins`) and milestone achievements
+
+13. **Settings (`/settings`)**
+    - Interface theme (`dark`, `light`, `system`), prompt font size (`small`, `medium`, `large`)
+    - Mechanical typing sound toggle, keyboard layout (`qwerty`, `dvorak`, `colemak`), and default practice language
+    - Session sign-out
 
 ---
 
-## 🚀 Installation & Setup
+## Screenshots
+
+### 1. Landing Page
+![Landing Page](./screenshots/landingpage.png)
+
+### 2. Sign Up / Sign In
+![Sign Up](./screenshots/signup.png)
+
+### 3. Dashboard
+![Dashboard](./screenshots/dashboard.png)
+
+### 4. Notifications
+![Notifications](./screenshots/notification.png)
+
+### 5. Solo Practice Setup
+![Solo Practice Setup](./screenshots/practice.png)
+
+### 6. Solo Practice Typing
+![Solo Practice Typing](./screenshots/start%20pracice%20typeing.png)
+
+### 7. Solo Practice Result
+![Solo Practice Result](./screenshots/practice%20result.png)
+
+### 8. Ghost AI Setup
+![Ghost AI Setup](./screenshots/ghostAi.png)
+
+### 9. Ghost AI Race
+![Ghost AI Race](./screenshots/ghostAI%20practice%20typing.png)
+
+### 10. Ghost AI Result & Coach Feedback
+![Ghost AI Result](./screenshots/ghost%20result.png)
+
+### 11. Multiplayer Lobby
+![Multiplayer Lobby](./screenshots/multiplayer.png)
+
+### 12. Waiting Room
+![Waiting Room](./screenshots/waiting%20room.png)
+
+### 13. Leaderboard
+![Leaderboard](./screenshots/leaderboard.png)
+
+### 14. Match History
+![Match History](./screenshots/history.png)
+
+### 15. Friends
+![Friends](./screenshots/friend.png)
+
+### 16. Settings
+![Settings](./screenshots/setting.png)
+
+---
+
+## Project Structure
+
+```text
+typing-race-multiplayer/
+├── backend/
+│   ├── src/
+│   │   ├── config/          # MongoDB connection
+│   │   ├── controllers/     # Route controllers (auth, rooms, matches, friends, notifications, achievements, ai)
+│   │   ├── middleware/      # JWT auth & error handling
+│   │   ├── models/          # Mongoose schemas (User, Room, Match, Result, FriendRequest, Notification, Achievement)
+│   │   ├── routes/          # Express API route definitions
+│   │   ├── socket/          # Socket.IO handlers for rooms and live matches
+│   │   ├── utils/           # Room code & JWT helpers
+│   │   └── server.ts        # Express + HTTP + Socket.IO entry point
+│   ├── .env.example
+│   ├── package.json
+│   └── tsconfig.json
+└── frontend/
+    ├── src/
+    │   ├── components/      # AuthModal, DashboardLayout, Navbar, Sidebar, NotificationBell, ResultChart, ProtectedRoute
+    │   ├── context/         # AuthContext, SocketContext, NotificationContext, SettingsContext, AchievementContext
+    │   ├── pages/           # Landing, Dashboard, Practice, PracticeGame, AIPracticeSetup, AIGame, Multiplayer, WaitingRoom, MultiplayerGame, Leaderboard, History, Friends, Profile, Settings, About
+    │   ├── services/        # Axios API client and service modules
+    │   ├── styles/          # Design system CSS tokens
+    │   ├── utils/           # Typing text pools and WPM/accuracy helpers
+    │   ├── App.jsx
+    │   └── main.jsx
+    ├── index.html
+    ├── package.json
+    └── vite.config.js
+```
+
+---
+
+## API & Socket Overview
+
+### REST Endpoints (`/api`)
+- `/api/auth` — `POST /signup`, `POST /login`, `POST /google`, `GET /me`, `PUT /profile`
+- `/api/rooms` — `GET /`, `GET /:roomCode`, `POST /`, `POST /:roomCode/join`, `POST /:roomCode/leave`, `DELETE /:roomCode`
+- `/api/matches` — `POST /practice`, `GET /history`, `GET /stats/me`, `GET /leaderboard`, `GET /leaderboard/friends`, `GET /:matchId`
+- `/api/friends` — `GET /`, `GET /search`, `GET /suggestions`, `GET /requests/pending`, `POST /request/:userId`, `PUT /request/:requestId/accept`, `PUT /request/:requestId/reject`, `DELETE /:friendId`
+- `/api/notifications` — `GET /`, `PUT /:notificationId/read`, `PUT /read-all`, `DELETE /:notificationId`, `DELETE /`
+- `/api/achievements` — `GET /`, `GET /:achievementId`, `GET /leaderboard/top`, `GET /stats/global`
+- `/api/ai` — `GET /prompt`, `POST /coach`
+
+### Socket.IO Events
+- **Client to Server**: `join-room`, `leave-room`, `toggle-ready`, `start-game`, `typing-progress`, `game-complete`, `end-game`
+- **Server to Client**: `room-state`, `player-joined`, `player-left`, `player-ready-status`, `all-players-ready`, `game-starting`, `player-progress`, `player-finished`, `game-ended`, `error`
+
+---
+
+## Getting Started
 
 ### Prerequisites
-- Node.js (v18+ recommended)
-- MongoDB running locally or a MongoDB Atlas URI
-- Google Gemini API Key
+- Node.js (v22+)
+- MongoDB (local instance or MongoDB Atlas connection string)
 
-### 1. Clone the Repository
-\`\`\`bash
-git clone https://github.com/yourusername/typeverse.git
-cd typeverse
-\`\`\`
+### 1. Backend Setup
 
-### 2. Setup Backend
-\`\`\`bash
+```bash
 cd backend
 npm install
-\`\`\`
+```
 
-Create a `.env` file in the `backend` directory:
-\`\`\`env
+Create `backend/.env` based on `backend/.env.example`:
+
+```env
 PORT=5000
-MONGO_URI=mongodb://localhost:27017/typewithme
-JWT_SECRET=your_jwt_secret_here
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GEMINI_API_KEY=your_gemini_api_key
+MONGODB_URI=mongodb://localhost:27017/typeverse
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRE=7d
+NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
-\`\`\`
+CORS_ORIGINS=http://localhost:5173
+GEMINI_API_KEY=your_gemini_api_key
+```
 
 Start the backend development server:
-\`\`\`bash
+
+```bash
 npm run dev
-\`\`\`
+```
 
-### 3. Setup Frontend
-\`\`\`bash
-cd ../frontend
+Build and run in production:
+
+```bash
+npm run build
+npm start
+```
+
+### 2. Frontend Setup
+
+```bash
+cd frontend
 npm install
-\`\`\`
+```
 
-Create a `.env` file in the `frontend` directory:
-\`\`\`env
-VITE_API_URL=https://typing-race-multiplayer.onrender.com/api
-VITE_GOOGLE_CLIENT_ID=your_google_client_id
-\`\`\`
+Create `frontend/.env`:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
+```
 
 Start the frontend development server:
-\`\`\`bash
+
+```bash
 npm run dev
-\`\`\`
+```
 
----
+Build for production:
 
-## 🎮 How to Play
-1. **Create an Account**: Sign up using email or Google Auth.
-2. **Start a Practice Race**: Warm up your fingers in solo mode.
-3. **Race the AI**: Head to the "Ghost AI Race" to get personalized coaching and dynamic text generation based on your chosen topic.
-4. **Challenge Friends**: Click "Multiplayer", create a room, and share the Room ID with your friends to race in real-time.
-
----
-
-## 📝 License
-This project is licensed under the MIT License.
+```bash
+npm run build
+```

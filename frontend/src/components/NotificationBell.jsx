@@ -73,15 +73,30 @@ export default function NotificationBell() {
   const panel = isOpen ? (
     <div
       ref={panelRef}
-      style={panelStyle}
-      className="notification-panel bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] flex flex-col max-h-[80vh] overflow-hidden"
+      style={{
+        ...panelStyle,
+        backgroundColor: 'var(--bg-surface)',
+        border: '1.5px solid var(--border)',
+        borderRadius: 'var(--radius-panel)',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)'
+      }}
+      className="notification-panel flex flex-col max-h-[80vh] overflow-hidden"
     >
-      <div className="flex items-center justify-between p-4 border-b border-white/10 bg-white/5">
-        <h3 className="font-semibold text-white">Notifications</h3>
+      <div
+        className="flex items-center justify-between p-4"
+        style={{
+          borderBottom: '1px solid var(--border)',
+          backgroundColor: 'var(--bg-base)'
+        }}
+      >
+        <h3 className="font-semibold text-sm" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
+          Notifications
+        </h3>
         {notifications.length > 0 && (
           <button
             onClick={clearAll}
-            className="text-xs text-red-400 hover:text-red-300 font-medium transition-colors"
+            className="text-xs font-medium transition-colors"
+            style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             Clear All
           </button>
@@ -90,43 +105,45 @@ export default function NotificationBell() {
 
       <div className="max-h-96 overflow-y-auto">
         {notifications.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
-            <Bell size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No notifications yet</p>
+          <div className="p-8 text-center" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+            <Bell size={28} className="mx-auto mb-2 opacity-60" style={{ color: 'var(--accent)' }} />
+            <p className="text-sm">No notifications yet</p>
           </div>
         ) : (
-          <div className="divide-y divide-white/10">
-            {notifications.map((notif) => (
+          <div>
+            {notifications.map((notif, idx) => (
               <div
                 key={notif._id}
-                className={`p-4 transition-colors group ${
-                  notif.read
-                    ? 'bg-white/[0.02] hover:bg-white/[0.05]'
-                    : 'bg-indigo-500/10 hover:bg-indigo-500/15 border-l-2 border-indigo-400'
-                }`}
+                className="p-4 transition-colors group"
+                style={{
+                  borderBottom: idx < notifications.length - 1 ? '1px solid var(--border)' : 'none',
+                  backgroundColor: notif.read ? 'transparent' : 'rgba(242, 183, 5, 0.08)',
+                  borderLeft: notif.read ? 'none' : '2px solid var(--accent)'
+                }}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <span className="text-lg mt-1 flex-shrink-0">
+                    <span className="text-lg mt-0.5 flex-shrink-0">
                       {getNotificationIcon(notif.type)}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-white text-sm break-words">
+                      <p className="font-semibold text-sm break-words" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
                         {notif.title}
                       </p>
-                      <p className="text-xs text-slate-300 mt-1 break-words">
+                      <p className="text-xs mt-1 break-words" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
                         {notif.message}
                       </p>
-                      <p className="text-xs text-slate-500 mt-2">
+                      <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                         {new Date(notif.createdAt).toLocaleTimeString()}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     {!notif.read && (
                       <button
                         onClick={() => markAsRead(notif._id)}
-                        className="p-1 text-indigo-300 hover:bg-white/10 rounded transition-colors"
+                        className="p-1 rounded transition-colors"
+                        style={{ color: 'var(--accent)', cursor: 'pointer', background: 'none', border: 'none' }}
                         title="Mark as read"
                       >
                         <Check size={16} />
@@ -134,7 +151,8 @@ export default function NotificationBell() {
                     )}
                     <button
                       onClick={() => deleteNotification(notif._id)}
-                      className="p-1 text-red-400 hover:bg-white/10 rounded transition-colors"
+                      className="p-1 rounded transition-colors"
+                      style={{ color: 'var(--error)', cursor: 'pointer', background: 'none', border: 'none' }}
                       title="Delete"
                     >
                       <X size={16} />
@@ -148,8 +166,14 @@ export default function NotificationBell() {
       </div>
 
       {notifications.length > 0 && (
-        <div className="p-3 border-t border-white/10 bg-white/5 text-center">
-          <p className="text-xs text-slate-400">
+        <div
+          className="p-3 text-center"
+          style={{
+            borderTop: '1px solid var(--border)',
+            backgroundColor: 'var(--bg-base)'
+          }}
+        >
+          <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
             {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}
           </p>
         </div>
@@ -162,18 +186,41 @@ export default function NotificationBell() {
       <button
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+        className="relative flex items-center justify-center rounded transition-all notif-bell-btn"
+        style={{
+          width: '36px',
+          height: '36px',
+          backgroundColor: isOpen ? 'rgba(242, 183, 5, 0.12)' : 'var(--bg-base)',
+          border: `1.5px solid ${isOpen ? 'var(--accent)' : 'var(--border)'}`,
+          color: isOpen ? 'var(--accent)' : 'var(--text-primary)',
+          cursor: 'pointer'
+        }}
         title="Notifications"
       >
-        <Bell size={20} />
+        <Bell size={17} />
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full min-w-fit">
+          <span
+            className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none rounded-full"
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: 'var(--bg-base)',
+              fontFamily: 'var(--font-mono)'
+            }}
+          >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
 
       {panel && createPortal(panel, document.body)}
+
+      <style>{`
+        .notif-bell-btn:hover {
+          border-color: var(--accent) !important;
+          color: var(--accent) !important;
+          background-color: rgba(242, 183, 5, 0.08) !important;
+        }
+      `}</style>
     </>
   );
 }

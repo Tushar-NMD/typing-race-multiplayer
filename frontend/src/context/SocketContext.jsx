@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { useAuth } from './AuthContext';
 
 const SocketContext = createContext(null);
 
@@ -15,47 +14,63 @@ export const useSocket = () => {
 export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
-  const { user, isAuthenticated } = useAuth();
 
   useEffect(() => {
-    // Only connect if user is authenticated
-    if (!isAuthenticated || !user) {
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
-        setConnected(false);
+    const connectSocket = () => {
+      // Check if user is authenticated via localStorage
+      const token = localStorage.getItem('token');
+      
+      // Only connect if user is authenticated
+      if (!token) {
+        if (socket) {
+          socket.disconnect();
+          setSocket(null);
+          setConnected(false);
+        }
+        return;
       }
-      return;
-    }
 
-    // Create socket connection
-    const token = localStorage.getItem('token');
-    const newSocket = io(import.meta.env.VITE_API_URL?.replace('/api', ''), {
-      auth: { token },
-      transports: ['websocket', 'polling']
-    });
+      // Create socket connection
+      const newSocket = io(import.meta.env.VITE_API_URL?.replace('/api', ''), {
+        auth: { token },
+        transports: ['websocket', 'polling']
+      });
 
-    newSocket.on('connect', () => {
-      console.log('✅ Socket connected:', newSocket.id);
-      setConnected(true);
-    });
+      newSocket.on('connect', () => {
+        console.log('✅ Socket connected:', newSocket.id);
+        setConnected(true);
+      });
 
-    newSocket.on('disconnect', () => {
-      console.log('❌ Socket disconnected');
-      setConnected(false);
-    });
+      newSocket.on('disconnect', () => {
+        console.log('❌ Socket disconnected');
+        setConnected(false);
+      });
 
-    newSocket.on('error', (error) => {
-      console.error('Socket error:', error);
-    });
+      newSocket.on('error', (error) => {
+        console.error('Socket error:', error);
+      });
 
-    setSocket(newSocket);
+      setSocket(newSocket);
+    };
+
+    // Initial connection
+    connectSocket();
+
+    // Listen for auth state changes
+    const handleAuthChange = () => {
+      connectSocket();
+    };
+
+    window.addEventListener('auth-change', handleAuthChange);
 
     // Cleanup on unmount
     return () => {
-      newSocket.disconnect();
+      if (socket) {
+        socket.disconnect();
+      }
+      window.removeEventListener('auth-change', handleAuthChange);
     };
-  }, [isAuthenticated, user]);
+  }, []);
 
   const value = {
     socket,

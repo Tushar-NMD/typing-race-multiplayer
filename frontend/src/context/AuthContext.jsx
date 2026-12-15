@@ -42,6 +42,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const data = await authService.signup(userData);
       setUser(data.user);
+      window.dispatchEvent(new Event('auth-change'));
       return { success: true, data };
     } catch (error) {
       return { 
@@ -55,6 +56,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const data = await authService.login(credentials);
       setUser(data.user);
+      window.dispatchEvent(new Event('auth-change'));
       return { success: true, data };
     } catch (error) {
       return { 
@@ -68,6 +70,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const data = await authService.googleLogin(credential);
       setUser(data.user);
+      window.dispatchEvent(new Event('auth-change'));
       return { success: true, data };
     } catch (error) {
       return { 
@@ -80,6 +83,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     authService.logout();
     setUser(null);
+    window.dispatchEvent(new Event('auth-change'));
   };
 
   const updateUser = async (userData) => {

@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import { useNavigate, useLocation } from 'react-router-dom';
+import DashboardLayout from '../components/DashboardLayout';
 import ResultChart from '../components/ResultChart';
 import { useSettings } from '../context/SettingsContext';
 import { matchService } from '../services/matchService';
 import { getRandomParagraph } from '../utils/typingParagraphs';
-import { Clock, Flame, Target, AlertCircle, RotateCcw, LayoutDashboard, Sparkles, Trophy } from 'lucide-react';
+import { Clock, Flame, Target, AlertCircle, RotateCcw, LayoutDashboard, Trophy } from 'lucide-react';
 
 export default function PracticeGame() {
   const navigate = useNavigate();
@@ -98,54 +98,111 @@ export default function PracticeGame() {
 
   if (finished) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-        <Navbar />
+      <DashboardLayout>
+        <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+          {/* Header */}
+          <div className="mb-5">
+            <h1 className="text-3xl font-semibold mb-2" style={{ 
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Practice Complete
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Your performance has been saved
+            </p>
+          </div>
 
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-10 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] text-center">
-            <div className="w-16 h-16 rounded-3xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center mx-auto mb-4 text-amber-300">
-              <Trophy size={32} />
+          {/* Results Container */}
+          {/* <div style={{ maxWidth: '880px' }}> */}
+            {/* Stats Icon */}
+            {/* <div className="flex justify-center mb-6">
+              <div 
+                className="w-16 h-16 rounded-lg flex items-center justify-center"
+                style={{ 
+                  backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                  border: '1.5px solid var(--accent)'
+                }}
+              >
+                <Trophy size={32} style={{ color: 'var(--accent)' }} />
+              </div>
+            </div> */}
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Flame size={14} style={{ color: 'var(--accent)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Speed
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {wpm}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>WPM</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Target size={14} style={{ color: 'var(--success)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Accuracy
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--success)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {accuracy}%
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Precision</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <AlertCircle size={14} style={{ color: 'var(--error)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Mistakes
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--error)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {mistakes}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Errors</div>
+              </div>
+
+              <div className="panel text-center" style={{ padding: '20px', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-center gap-1.5 mb-2">
+                  <Clock size={14} style={{ color: 'var(--text-primary)' }} />
+                  <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                    Duration
+                  </span>
+                </div>
+                <div className="text-3xl font-bold mb-1" style={{ 
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  {settings.time}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Seconds</div>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black font-display text-white mb-2">Practice Completed</h1>
-            <p className="text-xs sm:text-sm text-slate-400 font-mono mb-8">Performance telemetry successfully recorded to profile archive</p>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 font-mono mb-8">
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1 flex items-center justify-center gap-1">
-                  <Flame size={12} className="text-amber-400" /> Speed
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-amber-300">{wpm}</p>
-                <span className="text-[10px] text-slate-500 font-normal">WPM</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1 flex items-center justify-center gap-1">
-                  <Target size={12} className="text-emerald-400" /> Accuracy
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-emerald-400">{accuracy}%</p>
-                <span className="text-[10px] text-slate-500 font-normal">Precision</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1 flex items-center justify-center gap-1">
-                  <AlertCircle size={12} className="text-rose-400" /> Flaws
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-rose-400">{mistakes}</p>
-                <span className="text-[10px] text-slate-500 font-normal">Misses</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10">
-                <p className="text-xs text-slate-400 uppercase mb-1 flex items-center justify-center gap-1">
-                  <Clock size={12} className="text-indigo-400" /> Duration
-                </p>
-                <p className="text-2xl sm:text-3xl font-black text-white">{settings.time}s</p>
-                <span className="text-[10px] text-slate-500 font-normal">Elapsed</span>
-              </div>
-            </div>
-            
-            <div className="mb-8 rounded-2xl bg-white/[0.02] border border-white/5 p-4">
+            {/* Chart */}
+            <div className="panel mb-6" style={{ padding: '24px', borderWidth: '1.5px' }}>
+              <h3 className="text-sm font-semibold mb-4" style={{ 
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Performance Over Time
+              </h3>
               <ResultChart data={{
                 series1Name: 'WPM',
                 series2Name: 'Accuracy (%)',
@@ -155,108 +212,260 @@ export default function PracticeGame() {
               }} />
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 font-mono">
+            {/* Action Buttons */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <button
-                type="button"
                 onClick={handleRestart}
-                className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="btn-primary flex items-center justify-center gap-2 practice-game-btn"
+                style={{ 
+                  height: '52px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--bg-base)',
+                  borderColor: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}
               >
-                <RotateCcw size={15} />
-                <span>Restart Session</span>
+                <RotateCcw size={18} />
+                <span>Restart Practice</span>
               </button>
 
               <button
-                type="button"
                 onClick={() => navigate('/dashboard')}
-                className="flex-1 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="btn-secondary flex items-center justify-center gap-2 practice-game-btn-secondary"
+                style={{ 
+                  height: '52px',
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  borderWidth: '1.5px',
+                  fontFamily: 'var(--font-ui)'
+                }}
               >
-                <LayoutDashboard size={15} />
-                <span>Return to Dashboard</span>
+                <LayoutDashboard size={18} />
+                <span>Back to Dashboard</span>
               </button>
             </div>
           </div>
-        </div>
-      </div>
+        {/* </div> */}
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Specular Ambient Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-      <Navbar />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Real-time Telemetry Status Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 font-mono">
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase flex items-center justify-center gap-1 mb-1">
-              <Clock size={12} className="text-cyan-400" /> Remaining
-            </span>
-            <span className="text-2xl font-black text-white">{timeLeft}s</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase flex items-center justify-center gap-1 mb-1">
-              <Flame size={12} className="text-amber-400" /> Current Speed
-            </span>
-            <span className="text-2xl font-black text-amber-300">{wpm} <span className="text-xs font-normal text-slate-500">WPM</span></span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase flex items-center justify-center gap-1 mb-1">
-              <Target size={12} className="text-emerald-400" /> Accuracy
-            </span>
-            <span className="text-2xl font-black text-emerald-400">{accuracy}%</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-white/10 backdrop-blur-xl text-center">
-            <span className="text-[11px] text-slate-400 uppercase flex items-center justify-center gap-1 mb-1">
-              <AlertCircle size={12} className="text-rose-400" /> Mistakes
-            </span>
-            <span className="text-2xl font-black text-rose-400">{mistakes}</span>
-          </div>
-        </div>
-
-        {/* Text Prompt Target Card */}
-        <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] mb-6">
-          <p className="text-xl sm:text-2xl leading-relaxed font-mono relative select-none">
-            {sampleText.split('').map((char, index) => {
-              let color = 'text-slate-500';
-              if (index < input.length) {
-                color = input[index] === char ? 'text-emerald-400 font-semibold' : 'text-rose-400 bg-rose-500/20 rounded';
-              }
-              const isCursor = index === input.length;
-              return (
-                <span key={index} className="relative">
-                  {isCursor && (
-                    <span
-                      className="cursor-blink absolute -left-0.5 top-0 bottom-0 bg-indigo-400 w-0.5"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className={color}>{char}</span>
-                </span>
-              );
-            })}
-            {input.length === sampleText.length && (
-              <span className="cursor-blink ml-0.5 bg-indigo-400 w-0.5 inline-block" style={{ height: '1.25em' }} aria-hidden="true" />
-            )}
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
+        {/* Header */}
+        <div className="mb-5">
+          <h1 className="text-3xl font-semibold mb-2" style={{ 
+            color: 'var(--text-primary)',
+            fontFamily: 'var(--font-ui)'
+          }}>
+            Practice Session
+          </h1>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Type the text below as fast and accurately as you can
           </p>
         </div>
 
-        {/* Keystroke Receiver */}
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={handleInputChange}
-          disabled={finished}
-          placeholder="Start typing prompt text above to trigger live telemetry..."
-          className="w-full px-6 py-4 rounded-2xl bg-white/[0.04] border border-white/15 focus:outline-none focus:border-indigo-400/60 focus:bg-white/[0.07] text-white font-mono text-lg sm:text-xl resize-none backdrop-blur-md transition-all shadow-xl"
-          rows={3}
-          autoFocus
-        />
+        {/* Game Container - Full Width */}
+        <div>
+          {/* Stats Bar */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Clock size={12} style={{ color: 'var(--text-primary)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Time
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {timeLeft}s
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Flame size={12} style={{ color: 'var(--accent)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Speed
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--accent)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {wpm}
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Target size={12} style={{ color: 'var(--success)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Accuracy
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--success)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {accuracy}%
+              </div>
+            </div>
+
+            <div className="panel text-center" style={{ padding: '16px', borderWidth: '1.5px' }}>
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <AlertCircle size={12} style={{ color: 'var(--error)' }} />
+                <span className="text-xs font-medium uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Mistakes
+                </span>
+              </div>
+              <div className="text-2xl font-bold" style={{ 
+                color: 'var(--error)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                {mistakes}
+              </div>
+            </div>
+          </div>
+
+          {/* Text Display */}
+          <div className="panel mb-5" style={{ 
+            padding: '32px',
+            borderWidth: '1.5px'
+          }}>
+            <p className="text-xl leading-relaxed select-none" style={{ 
+              fontFamily: 'var(--font-mono)',
+              color: 'var(--text-primary)'
+            }}>
+              {sampleText.split('').map((char, index) => {
+                let colorStyle = { color: 'var(--text-untyped)' };
+                let bgStyle = {};
+                
+                if (index < input.length) {
+                  if (input[index] === char) {
+                    colorStyle = { color: 'var(--accent)', fontWeight: '600' };
+                  } else {
+                    colorStyle = { color: 'var(--error)' };
+                    bgStyle = { 
+                      backgroundColor: 'rgba(229, 98, 106, 0.15)',
+                      borderRadius: '3px',
+                      padding: '2px 1px'
+                    };
+                  }
+                }
+                
+                const isCursor = index === input.length;
+                return (
+                  <span key={index} className="relative" style={{ ...colorStyle, ...bgStyle }}>
+                    {isCursor && (
+                      <span
+                        className="cursor-blink absolute -left-0.5 top-0 bottom-0 w-0.5"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {char}
+                  </span>
+                );
+              })}
+              {input.length === sampleText.length && (
+                <span 
+                  className="cursor-blink ml-0.5 w-0.5 inline-block" 
+                  style={{ 
+                    height: '1.25em',
+                    backgroundColor: 'var(--accent)'
+                  }} 
+                  aria-hidden="true" 
+                />
+              )}
+            </p>
+          </div>
+
+          {/* Input Area */}
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={handleInputChange}
+            disabled={finished}
+            placeholder="Start typing to begin..."
+            className="input-field w-full resize-none practice-game-input"
+            style={{
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '16px',
+              lineHeight: '1.6'
+            }}
+            rows={4}
+            autoFocus
+          />
+        </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        /* Keyboard Focus States */
+        .practice-game-input:focus-visible,
+        .practice-game-btn:focus-visible,
+        .practice-game-btn-secondary:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        /* Hover States */
+        .practice-game-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .practice-game-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        .practice-game-btn-secondary:hover:not(:disabled) {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        /* Input Focus */
+        .practice-game-input:focus {
+          border-color: var(--accent) !important;
+          background-color: var(--bg-surface) !important;
+        }
+
+        /* Custom Scrollbar for Input */
+        .practice-game-input::-webkit-scrollbar {
+          width: 8px;
+        }
+
+        .practice-game-input::-webkit-scrollbar-track {
+          background: var(--bg-base);
+          border-radius: 4px;
+        }
+
+        .practice-game-input::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 4px;
+        }
+
+        .practice-game-input::-webkit-scrollbar-thumb:hover {
+          background: var(--text-muted);
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+          .practice-game-btn,
+          .practice-game-btn-secondary {
+            height: 48px !important;
+            font-size: 14px !important;
+          }
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }

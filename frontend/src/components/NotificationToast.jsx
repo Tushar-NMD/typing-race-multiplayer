@@ -39,11 +39,11 @@ export function NotificationToast({ notification, onClose }) {
       case 'friend_accepted':
         return 'bg-green-600';
       case 'achievement':
-        return 'bg-yellow-600';
-      case 'game_result':
         return 'bg-purple-600';
+      case 'game_result':
+        return 'bg-pink-600';
       case 'invite':
-        return 'bg-indigo-600';
+        return 'bg-purple-600';
       default:
         return 'bg-slate-600';
     }

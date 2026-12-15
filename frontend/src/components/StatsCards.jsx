@@ -18,12 +18,12 @@ export default function StatsCards({ stats }) {
       <div className="flex gap-12">
         <div className="flex flex-col">
           <span className="text-slate-500 text-sm md:text-xl font-mono mb-1">wpm</span>
-          <span className="text-5xl md:text-7xl font-bold text-yellow-400">{wpm}</span>
+          <span className="text-5xl md:text-7xl font-bold text-purple-400">{wpm}</span>
         </div>
         
         <div className="flex flex-col">
           <span className="text-slate-500 text-sm md:text-xl font-mono mb-1">acc</span>
-          <span className="text-5xl md:text-7xl font-bold text-indigo-400">{accuracy}%</span>
+          <span className="text-5xl md:text-7xl font-bold text-purple-400">{accuracy}%</span>
         </div>
       </div>
 

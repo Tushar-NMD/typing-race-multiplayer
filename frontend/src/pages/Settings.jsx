@@ -1,6 +1,9 @@
-import { useNavigate, Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { Moon, Sun, Monitor, Volume2, VolumeX, LogOut, ArrowLeft, Settings as SettingsIcon, Sliders, Keyboard, Shield } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import DashboardLayout from '../components/DashboardLayout';
+import {
+  Moon, Sun, Monitor, Volume2, VolumeX, LogOut,
+  Keyboard, Shield
+} from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,191 +18,297 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Radiant Specular Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-0 right-10 w-[35vw] h-[350px] bg-purple-600/10 blur-[150px] pointer-events-none rounded-full -z-10" />
-
-      <Navbar />
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-8">
-          <Link 
-            to="/dashboard" 
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-slate-400 hover:text-white transition-colors group px-3.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 text-indigo-400" />
-            <span>Back to Dashboard</span>
-          </Link>
-        </div>
-
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
         {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono uppercase tracking-wider mb-4 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
-            <Sliders size={13} className="text-indigo-400" />
-            <span>Cockpit Preferences</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black font-display tracking-tight text-white mb-3">
-            System <span className="bg-gradient-to-r from-indigo-300 via-purple-300 to-cyan-300 bg-clip-text text-transparent">Settings</span>
+        <div className="mb-5">
+          <h1 className="text-3xl font-semibold mb-2" style={{
+            color: 'var(--text-primary)',
+            fontFamily: 'var(--font-ui)'
+          }}>
+            Settings
           </h1>
-
-          <p className="text-xs sm:text-sm md:text-base text-slate-400 font-mono max-w-xl mx-auto leading-relaxed">
-            Personalize typography, mechanical keystroke audio feedback, and keyboard layouts.
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Customize your theme, typing audio, and keyboard preferences
           </p>
         </div>
 
-        <div className="space-y-6">
-          {/* Appearance Card */}
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] space-y-6">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
-              <Sun className="text-indigo-400" size={18} />
-              <h2 className="text-base font-bold font-display text-white">Display & Theme</h2>
+        <div className="space-y-5">
+          {/* Display & Theme Panel */}
+          <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+            <div className="flex items-center gap-2.5 pb-4 mb-5" style={{ borderBottom: '1px solid var(--border)' }}>
+              <Sun size={18} style={{ color: 'var(--accent)' }} />
+              <h2 className="text-lg font-semibold" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Display & Theme
+              </h2>
             </div>
 
-            <div className="space-y-5 font-mono text-xs sm:text-sm">
-              <div>
-                <label className="block text-slate-300 font-bold mb-3">Interface Theme</label>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { id: 'dark', label: 'Obsidian Dark', icon: Moon },
-                    { id: 'light', label: 'Light Mode', icon: Sun },
-                    { id: 'system', label: 'System Sync', icon: Monitor }
-                  ].map((t) => {
-                    const Icon = t.icon;
-                    const isSelected = settings.theme === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setSettings({ ...settings, theme: t.id })}
-                        className={`flex items-center justify-center gap-2 py-3 rounded-2xl border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 border-indigo-400/50 text-white font-bold shadow-md'
-                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.06]'
-                        }`}
-                      >
-                        <Icon size={16} className={isSelected ? 'text-indigo-400' : 'text-slate-500'} />
-                        <span>{t.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="mb-5">
+              <label className="block text-sm font-medium mb-3" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Interface Theme
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { id: 'dark', label: 'Obsidian Dark', icon: Moon },
+                  { id: 'light', label: 'Light Mode', icon: Sun },
+                  { id: 'system', label: 'System Sync', icon: Monitor }
+                ].map((t) => {
+                  const Icon = t.icon;
+                  const isSelected = settings.theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSettings({ ...settings, theme: t.id })}
+                      className="flex items-center justify-center gap-2 py-3 rounded transition-all settings-btn"
+                      style={{
+                        backgroundColor: isSelected ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                        borderWidth: '1.5px',
+                        borderStyle: 'solid',
+                        borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
+                        color: isSelected ? 'var(--accent)' : 'var(--text-primary)',
+                        fontFamily: 'var(--font-ui)',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Icon size={16} />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-bold mb-3">Typing Prompt Font Size</label>
-                <div className="grid grid-cols-3 gap-3">
-                  {['small', 'medium', 'large'].map((size) => {
-                    const isSelected = settings.fontSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setSettings({ ...settings, fontSize: size })}
-                        className={`py-3 rounded-2xl capitalize border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 border-indigo-400/50 text-white font-bold shadow-md'
-                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.06]'
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div>
+              <label className="block text-sm font-medium mb-3" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Typing Prompt Font Size
+              </label>
+              <div className="grid grid-cols-3 gap-3">
+                {['small', 'medium', 'large'].map((size) => {
+                  const isSelected = settings.fontSize === size;
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setSettings({ ...settings, fontSize: size })}
+                      className="py-3 rounded text-center capitalize transition-all settings-btn"
+                      style={{
+                        backgroundColor: isSelected ? 'rgba(242, 183, 5, 0.12)' : 'transparent',
+                        borderWidth: '1.5px',
+                        borderStyle: 'solid',
+                        borderColor: isSelected ? 'var(--accent)' : 'var(--border)',
+                        color: isSelected ? 'var(--accent)' : 'var(--text-primary)',
+                        fontFamily: 'var(--font-ui)',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {size}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Typing & Sound Card */}
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] space-y-6">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
-              <Keyboard className="text-cyan-400" size={18} />
-              <h2 className="text-base font-bold font-display text-white">Audio & Keybinds</h2>
+          {/* Audio & Keybinds Panel */}
+          <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+            <div className="flex items-center gap-2.5 pb-4 mb-5" style={{ borderBottom: '1px solid var(--border)' }}>
+              <Keyboard size={18} style={{ color: 'var(--accent)' }} />
+              <h2 className="text-lg font-semibold" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Audio & Keybinds
+              </h2>
             </div>
 
-            <div className="space-y-5 font-mono text-xs sm:text-sm">
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-cyan-400">
-                    {settings.typingSound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            <div className="flex items-center justify-between gap-4 panel mb-5" style={{
+              padding: '16px',
+              borderWidth: '1.5px',
+              backgroundColor: 'var(--bg-base)'
+            }}>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded flex items-center justify-center shrink-0" style={{
+                  backgroundColor: settings.typingSound ? 'rgba(242, 183, 5, 0.12)' : 'var(--bg-surface)',
+                  border: `1.5px solid ${settings.typingSound ? 'var(--accent)' : 'var(--border)'}`,
+                  color: settings.typingSound ? 'var(--accent)' : 'var(--text-muted)'
+                }}>
+                  {settings.typingSound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold" style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Mechanical Switch Audio
                   </div>
-                  <div>
-                    <p className="font-bold text-white text-sm">Mechanical Switch Audio</p>
-                    <p className="text-xs text-slate-400">Acoustic tactile feedback on each keystroke</p>
+                  <div className="text-xs" style={{
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Acoustic feedback on each keystroke
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSettings({ ...settings, typingSound: !settings.typingSound })}
-                  className={`relative w-14 h-8 rounded-full transition-colors cursor-pointer border ${
-                    settings.typingSound
-                      ? 'bg-indigo-600 border-indigo-400 shadow-md shadow-indigo-600/30'
-                      : 'bg-white/[0.08] border-white/15'
-                  }`}
-                >
-                  <div
-                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform duration-200 shadow-sm ${
-                      settings.typingSound ? 'translate-x-6' : ''
-                    }`}
-                  />
-                </button>
               </div>
 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!settings.typingSound}
+                onClick={() => setSettings({ ...settings, typingSound: !settings.typingSound })}
+                className="relative w-14 h-8 rounded-full transition-colors shrink-0 settings-toggle"
+                style={{
+                  backgroundColor: settings.typingSound ? 'var(--accent)' : 'var(--bg-surface)',
+                  border: `1.5px solid ${settings.typingSound ? 'var(--accent)' : 'var(--border)'}`,
+                  cursor: 'pointer'
+                }}
+              >
+                <span
+                  className="block w-5 h-5 rounded-full transition-transform duration-200"
+                  style={{
+                    backgroundColor: settings.typingSound ? 'var(--bg-base)' : 'var(--text-muted)',
+                    transform: settings.typingSound ? 'translateX(28px)' : 'translateX(4px)'
+                  }}
+                />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-slate-300 font-bold mb-2">Keyboard Layout</label>
+                <label className="block text-sm font-medium mb-3" style={{
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Keyboard Layout
+                </label>
                 <select
                   value={settings.keyboardLayout || 'qwerty'}
                   onChange={(e) => setSettings({ ...settings, keyboardLayout: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-cyan-400/50 cursor-pointer"
+                  className="input-field w-full"
+                  style={{
+                    height: '44px',
+                    borderWidth: '1.5px',
+                    fontFamily: 'var(--font-ui)'
+                  }}
                 >
-                  <option value="qwerty" className="bg-slate-900">QWERTY (Standard)</option>
-                  <option value="dvorak" className="bg-slate-900">Dvorak (Ergonomic)</option>
-                  <option value="colemak" className="bg-slate-900">Colemak (Flow)</option>
+                  <option value="qwerty">QWERTY (Standard)</option>
+                  <option value="dvorak">Dvorak (Ergonomic)</option>
+                  <option value="colemak">Colemak (Flow)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-2">Default Practice Language</label>
+                <label className="block text-sm font-medium mb-3" style={{
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Default Practice Language
+                </label>
                 <select
                   value={settings.language || 'english'}
                   onChange={(e) => setSettings({ ...settings, language: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-cyan-400/50 cursor-pointer"
+                  className="input-field w-full"
+                  style={{
+                    height: '44px',
+                    borderWidth: '1.5px',
+                    fontFamily: 'var(--font-ui)'
+                  }}
                 >
-                  <option value="english" className="bg-slate-900">English</option>
-                  <option value="spanish" className="bg-slate-900">Spanish</option>
-                  <option value="french" className="bg-slate-900">French</option>
-                  <option value="german" className="bg-slate-900">German</option>
+                  <option value="english">English</option>
+                  <option value="spanish">Spanish</option>
+                  <option value="french">French</option>
+                  <option value="german">German</option>
                 </select>
               </div>
             </div>
           </div>
 
-          {/* Account & Session Card */}
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
-              <Shield className="text-rose-400" size={18} />
-              <h2 className="text-base font-bold font-display text-white">Session Security</h2>
+          {/* Session Security Panel */}
+          <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+            <div className="flex items-center gap-2.5 pb-4 mb-4" style={{ borderBottom: '1px solid var(--border)' }}>
+              <Shield size={18} style={{ color: 'var(--error)' }} />
+              <h2 className="text-lg font-semibold" style={{
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)'
+              }}>
+                Session Security
+              </h2>
             </div>
 
-            <p className="text-xs text-slate-400 font-mono">
-              Terminating your active session invalidates your telemetry token and signs you out on this device.
+            <p className="text-sm mb-5" style={{
+              color: 'var(--text-muted)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Signing out terminates your active session and clears your authentication token on this device.
             </p>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 rounded transition-all settings-logout-btn"
+              style={{
+                height: '52px',
+                fontSize: '15px',
+                fontWeight: '600',
+                backgroundColor: 'rgba(229, 98, 106, 0.1)',
+                borderWidth: '1.5px',
+                borderStyle: 'solid',
+                borderColor: 'var(--error)',
+                color: 'var(--error)',
+                fontFamily: 'var(--font-ui)',
+                cursor: 'pointer'
+              }}
             >
-              <LogOut size={16} />
-              <span>Sign Out of TypeVerse Arena</span>
+              <LogOut size={18} />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        .settings-btn:focus-visible,
+        .settings-toggle:focus-visible,
+        .settings-logout-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .settings-btn:hover {
+          background-color: rgba(242, 183, 5, 0.08) !important;
+          border-color: var(--accent) !important;
+        }
+
+        .settings-logout-btn:hover {
+          background-color: rgba(229, 98, 106, 0.18) !important;
+          transform: translateY(-1px);
+        }
+
+        .settings-logout-btn:active {
+          transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+          .settings-logout-btn {
+            height: 48px !important;
+            font-size: 14px !important;
+          }
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }

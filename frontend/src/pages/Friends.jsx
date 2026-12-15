@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { Search, UserPlus, Users, Trash2, ArrowLeft, Mail, Sparkles, Check, X, Shield, Activity } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import {
+  Search, UserPlus, Users, Trash2, Check, X,
+  RefreshCw, AlertCircle, Sparkles, Mail
+} from 'lucide-react';
 import { friendService } from '../services/friendService';
-import { useAuth } from '../context/AuthContext';
 
 export default function Friends() {
-  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -14,27 +14,30 @@ export default function Friends() {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadFriendsData = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [requestsRes, friendsRes, suggestionsRes] = await Promise.all([
+        friendService.getPendingRequests().catch(() => ({ success: false })),
+        friendService.getFriends().catch(() => ({ success: false })),
+        friendService.getFriendSuggestions().catch(() => ({ success: false }))
+      ]);
+
+      if (requestsRes.success) setPendingRequests(requestsRes.data || []);
+      if (friendsRes.success) setFriendsList(friendsRes.data || []);
+      if (suggestionsRes.success) setSuggestions(suggestionsRes.data || []);
+    } catch (err) {
+      console.error('Failed to load friends data:', err);
+      setError('Failed to load friends data');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const loadFriendsData = async () => {
-      try {
-        setLoading(true);
-        const [requestsRes, friendsRes, suggestionsRes] = await Promise.all([
-          friendService.getPendingRequests().catch(() => ({ success: false })),
-          friendService.getFriends().catch(() => ({ success: false })),
-          friendService.getFriendSuggestions().catch(() => ({ success: false }))
-        ]);
-
-        if (requestsRes.success) setPendingRequests(requestsRes.data || []);
-        if (friendsRes.success) setFriendsList(friendsRes.data || []);
-        if (suggestionsRes.success) setSuggestions(suggestionsRes.data || []);
-      } catch (error) {
-        console.error('Failed to load friends data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     loadFriendsData();
   }, []);
 
@@ -64,18 +67,20 @@ export default function Friends() {
 
   const handleSendRequest = async (userId) => {
     try {
+      setError('');
       const response = await friendService.sendFriendRequest(userId);
       if (response.success) {
         setSearchResults(prev => prev.filter(u => u._id !== userId));
         setSuggestions(prev => prev.filter(u => u._id !== userId));
       }
-    } catch (error) {
-      alert(error.response?.data?.message || 'Failed to send friend request');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to send friend request');
     }
   };
 
   const handleAccept = async (requestId) => {
     try {
+      setError('');
       const response = await friendService.acceptFriendRequest(requestId);
       if (response.success) {
         setPendingRequests(prev => prev.filter(r => r._id !== requestId));
@@ -84,107 +89,185 @@ export default function Friends() {
           setFriendsList(friendsResponse.data || []);
         }
       }
-    } catch (error) {
-      alert(error.response?.data?.message || 'Failed to accept request');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to accept request');
     }
   };
 
   const handleReject = async (requestId) => {
     try {
+      setError('');
       const response = await friendService.rejectFriendRequest(requestId);
       if (response.success) {
         setPendingRequests(prev => prev.filter(r => r._id !== requestId));
       }
-    } catch (error) {
-      alert(error.response?.data?.message || 'Failed to reject request');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to reject request');
     }
   };
 
   const handleRemove = async (friendId) => {
     if (confirm('Remove this friend from your circle?')) {
       try {
+        setError('');
         const response = await friendService.removeFriend(friendId);
         if (response.success) {
           setFriendsList(prev => prev.filter(f => f._id !== friendId));
         }
-      } catch (error) {
-        alert(error.response?.data?.message || 'Failed to remove friend');
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to remove friend');
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 relative selection:bg-indigo-500/30 selection:text-white pb-24">
-      {/* Radiant Specular Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[80vw] max-w-4xl h-[400px] bg-indigo-600/15 blur-[140px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-0 right-10 w-[35vw] h-[350px] bg-purple-600/10 blur-[150px] pointer-events-none rounded-full -z-10" />
-
-      <Navbar />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-36">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-8">
-          <Link 
-            to="/dashboard" 
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-slate-400 hover:text-white transition-colors group px-3.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1 text-indigo-400" />
-            <span>Back to Dashboard</span>
-          </Link>
-        </div>
-
+    <DashboardLayout>
+      <div className="p-6" style={{ minHeight: '100vh', backgroundColor: 'var(--bg-base)' }}>
         {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono uppercase tracking-wider mb-4 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
-            <Users size={13} className="text-indigo-400" />
-            <span>Social Circle & Matchmaking</span>
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold mb-2" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Friends
+            </h1>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              Search racers, manage friend requests, and track your circle
+            </p>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black font-display tracking-tight text-white mb-3">
-            Racer <span className="bg-gradient-to-r from-indigo-300 via-purple-300 to-cyan-300 bg-clip-text text-transparent">Friends</span>
-          </h1>
-
-          <p className="text-xs sm:text-sm md:text-base text-slate-400 font-mono max-w-xl mx-auto leading-relaxed">
-            Search racers across global servers, issue private scrim challenges, and track friend velocity leaderboards.
-          </p>
+          <button
+            type="button"
+            onClick={loadFriendsData}
+            disabled={loading}
+            className="btn-secondary flex items-center justify-center gap-2 friends-refresh-btn self-start sm:self-auto"
+            style={{
+              height: '36px',
+              fontSize: '13px',
+              borderWidth: '1.5px',
+              fontFamily: 'var(--font-ui)'
+            }}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </button>
         </div>
 
-        <div className="space-y-6">
-          {/* User Search Card */}
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-5 sm:p-6 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
+        {error && (
+          <div className="panel mb-5 flex items-center gap-2" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(229, 98, 106, 0.1)',
+            borderColor: 'var(--error)',
+            borderWidth: '1.5px'
+          }}>
+            <AlertCircle size={14} style={{ color: 'var(--error)' }} />
+            <span className="text-sm" style={{ color: 'var(--error)', fontFamily: 'var(--font-ui)' }}>
+              {error}
+            </span>
+          </div>
+        )}
+
+        <div className="space-y-5">
+          {/* User Search Panel */}
+          <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+            <label className="block text-sm font-medium mb-3" style={{
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)'
+            }}>
+              Find Racers
+            </label>
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" size={18} />
+              <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search racers by username..."
-                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10 text-white placeholder:text-slate-500 font-mono text-sm focus:outline-none focus:border-indigo-400/50 focus:bg-white/[0.07] transition-all"
+                placeholder="Search racers by username (min 2 chars)..."
+                className="input-field w-full pl-11 pr-24"
+                style={{
+                  borderWidth: '1.5px',
+                  fontFamily: 'var(--font-ui)'
+                }}
               />
+              {searching ? (
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs" style={{
+                  color: 'var(--accent)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Searching...
+                </span>
+              ) : searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded"
+                  style={{ color: 'var(--text-muted)', cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              ) : null}
             </div>
 
             {/* Live Search Results */}
             {searchResults.length > 0 && (
-              <div className="mt-4 pt-4 border-t border-white/10 space-y-2 font-mono">
-                <p className="text-xs text-slate-400 uppercase tracking-wider mb-2">Search Matches ({searchResults.length})</p>
+              <div className="mt-5 pt-5 space-y-3" style={{ borderTop: '1px solid var(--border)' }}>
+                <div className="text-xs font-medium uppercase" style={{
+                  color: 'var(--text-muted)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Search Results ({searchResults.length})
+                </div>
                 {searchResults.map((foundUser) => (
-                  <div key={foundUser._id} className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/15 transition-all">
+                  <div
+                    key={foundUser._id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 panel"
+                    style={{
+                      padding: '16px',
+                      borderWidth: '1.5px',
+                      backgroundColor: 'var(--bg-base)'
+                    }}
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center font-display font-bold text-indigo-300">
+                      <div className="w-11 h-11 rounded flex items-center justify-center shrink-0 font-bold text-base" style={{
+                        backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                        border: '1.5px solid var(--accent)',
+                        color: 'var(--accent)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
                         {foundUser.username?.[0]?.toUpperCase() || 'R'}
                       </div>
                       <div>
-                        <div className="font-bold text-white text-sm">{foundUser.username}</div>
-                        <div className="text-xs text-slate-400">Avg Speed: {foundUser.averageWPM || 0} WPM</div>
+                        <div className="font-semibold text-base" style={{
+                          color: 'var(--text-primary)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          {foundUser.username}
+                        </div>
+                        <div className="text-xs" style={{
+                          color: 'var(--text-muted)',
+                          fontFamily: 'var(--font-mono)'
+                        }}>
+                          Avg Speed: {foundUser.averageWPM || 0} WPM
+                        </div>
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleSendRequest(foundUser._id)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="btn-primary flex items-center justify-center gap-2 friends-primary-btn"
+                      style={{
+                        height: '40px',
+                        fontSize: '13px',
+                        fontWeight: '600',
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--bg-base)',
+                        borderColor: 'var(--accent)',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                     >
-                      <UserPlus size={14} />
+                      <UserPlus size={15} />
                       <span>Send Request</span>
                     </button>
                   </div>
@@ -195,22 +278,54 @@ export default function Friends() {
 
           {/* Pending Friend Requests */}
           {pendingRequests.length > 0 && (
-            <div className="rounded-3xl bg-slate-900/40 border border-amber-500/30 p-5 sm:p-6 backdrop-blur-2xl shadow-[0_20px_50px_rgba(245,158,11,0.1)]">
-              <h2 className="text-base font-bold font-display text-white mb-4 flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-                <span>Incoming Invitations ({pendingRequests.length})</span>
-              </h2>
+            <div className="panel" style={{
+              padding: '32px',
+              borderWidth: '1.5px',
+              borderColor: 'var(--accent)'
+            }}>
+              <div className="flex items-center gap-2.5 mb-5">
+                <Mail size={18} style={{ color: 'var(--accent)' }} />
+                <h2 className="text-lg font-semibold" style={{
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Incoming Requests ({pendingRequests.length})
+                </h2>
+              </div>
 
-              <div className="space-y-3 font-mono">
+              <div className="space-y-3">
                 {pendingRequests.map((req) => (
-                  <div key={req._id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/5">
+                  <div
+                    key={req._id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 panel"
+                    style={{
+                      padding: '16px',
+                      borderWidth: '1.5px',
+                      backgroundColor: 'var(--bg-base)'
+                    }}
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-bold text-amber-300 font-display">
+                      <div className="w-11 h-11 rounded flex items-center justify-center shrink-0 font-bold text-base" style={{
+                        backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                        border: '1.5px solid var(--accent)',
+                        color: 'var(--accent)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
                         {req.from?.username?.[0]?.toUpperCase() || 'U'}
                       </div>
                       <div>
-                        <p className="font-bold text-white text-sm">{req.from?.username || 'Unknown Racer'}</p>
-                        <p className="text-xs text-slate-400">Sent you a friend connection request</p>
+                        <div className="font-semibold text-base" style={{
+                          color: 'var(--text-primary)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          {req.from?.username || 'Unknown Racer'}
+                        </div>
+                        <div className="text-xs" style={{
+                          color: 'var(--text-muted)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          Sent you a friend request
+                        </div>
                       </div>
                     </div>
 
@@ -218,7 +333,16 @@ export default function Friends() {
                       <button
                         type="button"
                         onClick={() => handleAccept(req._id)}
-                        className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="btn-primary flex-1 sm:flex-none flex items-center justify-center gap-1.5 friends-primary-btn"
+                        style={{
+                          height: '38px',
+                          fontSize: '13px',
+                          fontWeight: '600',
+                          backgroundColor: 'var(--accent)',
+                          color: 'var(--bg-base)',
+                          borderColor: 'var(--accent)',
+                          fontFamily: 'var(--font-ui)'
+                        }}
                       >
                         <Check size={14} />
                         <span>Accept</span>
@@ -226,7 +350,13 @@ export default function Friends() {
                       <button
                         type="button"
                         onClick={() => handleReject(req._id)}
-                        className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 hover:border-rose-500/30 text-slate-400 hover:text-rose-300 border border-white/10 font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="btn-secondary flex-1 sm:flex-none flex items-center justify-center gap-1.5 friends-danger-btn"
+                        style={{
+                          height: '38px',
+                          fontSize: '13px',
+                          borderWidth: '1.5px',
+                          fontFamily: 'var(--font-ui)'
+                        }}
                       >
                         <X size={14} />
                         <span>Decline</span>
@@ -239,33 +369,62 @@ export default function Friends() {
           )}
 
           {/* Connected Friends List */}
-          <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-5 sm:p-6 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
+          <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2.5">
-                <Users className="text-indigo-400" size={20} />
-                <h2 className="text-lg font-bold font-display text-white">Friends Circle</h2>
-                <span className="font-mono text-xs text-slate-400">({friendsList.length})</span>
+                <Users size={18} style={{ color: 'var(--accent)' }} />
+                <h2 className="text-lg font-semibold" style={{
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  Friends Circle ({friendsList.length})
+                </h2>
               </div>
             </div>
 
-            {friendsList.length > 0 ? (
-              <div className="space-y-3 font-mono">
+            {loading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin rounded-full h-10 w-10 mx-auto mb-3" style={{
+                  border: '2px solid var(--border)',
+                  borderTopColor: 'var(--accent)'
+                }} />
+                <p className="text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                  Loading friends...
+                </p>
+              </div>
+            ) : friendsList.length > 0 ? (
+              <div className="space-y-3">
                 {friendsList.map((friend) => (
-                  <div 
-                    key={friend._id} 
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 transition-all"
+                  <div
+                    key={friend._id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 panel"
+                    style={{
+                      padding: '16px',
+                      borderWidth: '1.5px',
+                      backgroundColor: 'var(--bg-base)'
+                    }}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center font-display font-bold text-white">
-                          {friend.username?.[0]?.toUpperCase() || 'F'}
-                        </div>
-                        <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-950" />
+                      <div className="w-11 h-11 rounded flex items-center justify-center shrink-0 font-bold text-base" style={{
+                        backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                        border: '1.5px solid var(--accent)',
+                        color: 'var(--accent)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
+                        {friend.username?.[0]?.toUpperCase() || 'F'}
                       </div>
                       <div>
-                        <div className="font-bold text-white text-sm">{friend.username}</div>
-                        <div className="text-xs text-slate-400">
-                          Peak: <strong className="text-amber-300">{friend.highestWPM || 0} WPM</strong> · Avg: {friend.averageWPM || 0} WPM
+                        <div className="font-semibold text-base" style={{
+                          color: 'var(--text-primary)',
+                          fontFamily: 'var(--font-ui)'
+                        }}>
+                          {friend.username}
+                        </div>
+                        <div className="text-xs" style={{
+                          color: 'var(--text-muted)',
+                          fontFamily: 'var(--font-mono)'
+                        }}>
+                          Peak: <strong style={{ color: 'var(--accent)' }}>{friend.highestWPM || 0} WPM</strong> · Avg: {friend.averageWPM || 0} WPM
                         </div>
                       </div>
                     </div>
@@ -273,23 +432,37 @@ export default function Friends() {
                     <button
                       type="button"
                       onClick={() => handleRemove(friend._id)}
-                      className="px-3.5 py-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all text-xs flex items-center gap-1.5 cursor-pointer self-end sm:self-auto"
+                      className="btn-secondary flex items-center justify-center gap-1.5 friends-danger-btn self-end sm:self-auto"
+                      style={{
+                        height: '36px',
+                        fontSize: '13px',
+                        borderWidth: '1.5px',
+                        fontFamily: 'var(--font-ui)'
+                      }}
                       title="Remove from friends"
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={14} />
                       <span>Remove</span>
                     </button>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-slate-400">
-                <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mx-auto mb-3 text-slate-500">
-                  <Users size={24} />
+              <div className="text-center py-14">
+                <div className="w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4" style={{
+                  backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                  border: '1.5px solid var(--accent)'
+                }}>
+                  <Users size={28} style={{ color: 'var(--accent)' }} />
                 </div>
-                <h4 className="font-bold text-white text-sm mb-1">Your circle is waiting</h4>
-                <p className="text-xs font-mono max-w-sm mx-auto">
-                  Search racers above or send invites from matches to populate your circle.
+                <h4 className="text-base font-semibold mb-2" style={{
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)'
+                }}>
+                  No Friends Yet
+                </h4>
+                <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--text-muted)' }}>
+                  Search for racers above or add suggested players to build your circle.
                 </p>
               </div>
             )}
@@ -297,29 +470,61 @@ export default function Friends() {
 
           {/* Friend Suggestions */}
           {suggestions.length > 0 && (
-            <div className="rounded-3xl bg-slate-900/40 border border-white/10 p-5 sm:p-6 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
-              <div className="mb-4">
-                <h2 className="text-base font-bold font-display text-white flex items-center gap-2">
-                  <Sparkles size={16} className="text-indigo-400" />
-                  <span>Velocity Match Suggestions</span>
-                </h2>
-                <p className="text-xs text-slate-400 font-mono">Typists with similar burst speed metrics</p>
+            <div className="panel" style={{ padding: '32px', borderWidth: '1.5px' }}>
+              <div className="mb-5">
+                <div className="flex items-center gap-2 mb-1">
+                  <Sparkles size={16} style={{ color: 'var(--accent)' }} />
+                  <h2 className="text-lg font-semibold" style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}>
+                    Suggested Racers
+                  </h2>
+                </div>
+                <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                  Typists with similar speed metrics
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {suggestions.map((item) => (
-                  <div key={item._id} className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.02] border border-white/5">
-                    <div>
-                      <p className="font-bold text-sm text-white">{item.username}</p>
-                      <p className="text-xs text-slate-400">{item.averageWPM || 0} WPM · {item.gamesPlayed || 0} races</p>
+                  <div
+                    key={item._id}
+                    className="flex items-center justify-between gap-3 panel"
+                    style={{
+                      padding: '16px',
+                      borderWidth: '1.5px',
+                      backgroundColor: 'var(--bg-base)'
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm truncate" style={{
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-ui)'
+                      }}>
+                        {item.username}
+                      </div>
+                      <div className="text-xs mt-0.5" style={{
+                        color: 'var(--text-muted)',
+                        fontFamily: 'var(--font-mono)'
+                      }}>
+                        {item.averageWPM || 0} WPM · {item.gamesPlayed || 0} races
+                      </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleSendRequest(item._id)}
-                      className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-indigo-500/20 hover:border-indigo-500/30 border border-white/10 text-white font-semibold text-xs transition-all flex items-center gap-1 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all shrink-0 friends-add-btn"
+                      style={{
+                        backgroundColor: 'rgba(242, 183, 5, 0.12)',
+                        border: '1.5px solid var(--accent)',
+                        color: 'var(--accent)',
+                        fontFamily: 'var(--font-ui)',
+                        cursor: 'pointer'
+                      }}
                     >
-                      <UserPlus size={13} className="text-indigo-400" />
+                      <UserPlus size={13} />
                       <span>Add</span>
                     </button>
                   </div>
@@ -329,6 +534,43 @@ export default function Friends() {
           )}
         </div>
       </div>
-    </div>
+
+      {/* Custom Styles */}
+      <style>{`
+        .friends-refresh-btn:focus-visible,
+        .friends-primary-btn:focus-visible,
+        .friends-danger-btn:focus-visible,
+        .friends-add-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .friends-refresh-btn:hover:not(:disabled) {
+          background-color: var(--bg-base) !important;
+          border-color: var(--text-muted) !important;
+        }
+
+        .friends-primary-btn:hover:not(:disabled) {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(242, 183, 5, 0.3);
+        }
+
+        .friends-primary-btn:active:not(:disabled) {
+          transform: translateY(0);
+        }
+
+        .friends-danger-btn:hover:not(:disabled) {
+          background-color: rgba(229, 98, 106, 0.12) !important;
+          border-color: var(--error) !important;
+          color: var(--error) !important;
+        }
+
+        .friends-add-btn:hover {
+          background-color: var(--accent) !important;
+          color: var(--bg-base) !important;
+        }
+      `}</style>
+    </DashboardLayout>
   );
 }
