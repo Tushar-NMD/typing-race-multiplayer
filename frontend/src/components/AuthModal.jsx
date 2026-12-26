@@ -36,14 +36,37 @@ export default function AuthModal() {
   }, [authModal?.isOpen, authModal?.mode]);
 
   // Robust close handler that closes state and strips any ?auth= url params
-  const handleClose = () => {
+  const handleClose = (clearRedirect = true) => {
     closeAuthModal();
+    if (clearRedirect && typeof window !== 'undefined') {
+      sessionStorage.removeItem('postAuthRedirect');
+    }
     if (typeof window !== 'undefined' && window.location.search.includes('auth=')) {
       const url = new URL(window.location.href);
       url.searchParams.delete('auth');
       window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
     }
   };
+
+  const navigateAfterAuth = () => {
+    const pendingRedirect = typeof window !== 'undefined'
+      ? sessionStorage.getItem('postAuthRedirect')
+      : null;
+    if (pendingRedirect) {
+      sessionStorage.removeItem('postAuthRedirect');
+    }
+    handleClose(false);
+    navigate(pendingRedirect || '/dashboard');
+  };
+
+  const pendingInviteCode = (() => {
+    if (typeof window === 'undefined') return null;
+    const pendingRedirect = sessionStorage.getItem('postAuthRedirect');
+    if (!pendingRedirect) return null;
+    const query = pendingRedirect.split('?')[1];
+    if (!query) return null;
+    return new URLSearchParams(query).get('code');
+  })();
 
   // Handle escape key
   useEffect(() => {
@@ -71,8 +94,7 @@ export default function AuthModal() {
     setLoading(false);
 
     if (result.success) {
-      handleClose();
-      navigate('/dashboard');
+      navigateAfterAuth();
     } else {
       setError(result.error || 'Invalid credentials');
     }
@@ -104,8 +126,7 @@ export default function AuthModal() {
     setLoading(false);
 
     if (result.success) {
-      handleClose();
-      navigate('/dashboard');
+      navigateAfterAuth();
     } else {
       setError(result.error || 'Signup failed');
     }
@@ -223,6 +244,27 @@ export default function AuthModal() {
               Sign Up
             </button>
           </div>
+
+          {/* Invite Notice when redirected from a room invite link */}
+          {pendingInviteCode && (
+            <div
+              className="panel mb-5 text-center"
+              style={{
+                padding: '10px 14px',
+                backgroundColor: 'rgba(242, 183, 5, 0.1)',
+                borderColor: 'var(--accent)',
+                borderWidth: '1.5px',
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-ui)',
+                fontSize: '13px'
+              }}
+            >
+              Create an account or sign in to join room{' '}
+              <span style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                #{pendingInviteCode.toUpperCase()}
+              </span>
+            </div>
+          )}
 
           {/* Error Alert */}
           {error && (
@@ -522,8 +564,7 @@ export default function AuthModal() {
                 const result = await loginWithGoogle(credentialResponse.credential);
                 setLoading(false);
                 if (result.success) {
-                  handleClose();
-                  navigate('/dashboard');
+                  navigateAfterAuth();
                 } else {
                   setError(result.error || 'Google login failed');
                 }

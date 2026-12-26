@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { RotateCcw, Eye, EyeOff } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -42,10 +42,31 @@ export default function Landing() {
   const [wrongKey, setWrongKey] = useState(null);
   const [keyboardVisible, setKeyboardVisible] = useState(true);
   const [chartData, setChartData] = useState({ time: [], wpm: [], raw: [] });
+  const [fallingWords, setFallingWords] = useState([]);
   const inputRef = useRef(null);
   const textContainerRef = useRef(null);
   const startTimeRef = useRef(null);
   const statsRef = useRef({ correct: 0, total: 0, wpm: 0, accuracy: 100, mistakes: 0 });
+  const lastCompletedWordIndexRef = useRef(-1);
+  const fallTimersRef = useRef([]);
+
+  const wordMeta = useMemo(() => {
+    const words = sampleText.split(' ');
+    let offset = 0;
+    return words.map((word, idx) => {
+      const start = offset;
+      const end = offset + word.length;
+      const completeAt = idx < words.length - 1 ? end + 1 : end;
+      offset = end + 1;
+      return { word, idx, start, end, completeAt };
+    });
+  }, [sampleText]);
+
+  useEffect(() => {
+    return () => {
+      fallTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
   // Auto-focus
   useEffect(() => {
@@ -137,37 +158,43 @@ export default function Landing() {
     return () => clearInterval(timer);
   }, [startTime, isComplete, duration]);
 
-  // Handle scrolling (responsive to actual container width & font size)
+  // Handle scrolling (responsive to actual container width, font size, & viewport resizes)
   useEffect(() => {
-    if (!textContainerRef.current) return;
+    const updateScrollOffset = () => {
+      if (!textContainerRef.current) return;
 
-    const computed = window.getComputedStyle(textContainerRef.current);
-    const fontSize = parseFloat(computed.fontSize) || 28;
-    const lineHeight = parseFloat(computed.lineHeight) || fontSize * 1.6;
-    const containerWidth = textContainerRef.current.clientWidth || 320;
-    const textBeforeCursor = sampleText.substring(0, userInput.length);
+      const computed = window.getComputedStyle(textContainerRef.current);
+      const fontSize = parseFloat(computed.fontSize) || 28;
+      const lineHeight = parseFloat(computed.lineHeight) || fontSize * 1.6;
+      const containerWidth = textContainerRef.current.clientWidth || 300;
+      const textBeforeCursor = sampleText.substring(0, userInput.length);
 
-    const tempSpan = document.createElement('span');
-    tempSpan.style.font = computed.font || `${fontSize}px "JetBrains Mono", monospace`;
-    tempSpan.style.lineHeight = computed.lineHeight || '1.6';
-    tempSpan.style.position = 'absolute';
-    tempSpan.style.visibility = 'hidden';
-    tempSpan.style.whiteSpace = 'pre-wrap';
-    tempSpan.style.wordBreak = 'break-word';
-    tempSpan.style.width = `${containerWidth}px`;
-    tempSpan.textContent = textBeforeCursor;
-    document.body.appendChild(tempSpan);
+      const tempSpan = document.createElement('span');
+      tempSpan.style.font = computed.font || `${fontSize}px "JetBrains Mono", monospace`;
+      tempSpan.style.lineHeight = computed.lineHeight || '1.6';
+      tempSpan.style.position = 'absolute';
+      tempSpan.style.visibility = 'hidden';
+      tempSpan.style.whiteSpace = 'pre-wrap';
+      tempSpan.style.wordBreak = 'break-word';
+      tempSpan.style.width = `${containerWidth}px`;
+      tempSpan.textContent = textBeforeCursor;
+      document.body.appendChild(tempSpan);
 
-    const cursorHeight = tempSpan.offsetHeight;
-    document.body.removeChild(tempSpan);
+      const cursorHeight = tempSpan.offsetHeight;
+      document.body.removeChild(tempSpan);
 
-    const currentLine = Math.floor(cursorHeight / lineHeight);
+      const currentLine = Math.floor(cursorHeight / lineHeight);
 
-    if (currentLine >= 2) {
-      setScrollOffset((currentLine - 1) * lineHeight);
-    } else {
-      setScrollOffset(0);
-    }
+      if (currentLine >= 2) {
+        setScrollOffset((currentLine - 1) * lineHeight);
+      } else {
+        setScrollOffset(0);
+      }
+    };
+
+    updateScrollOffset();
+    window.addEventListener('resize', updateScrollOffset);
+    return () => window.removeEventListener('resize', updateScrollOffset);
   }, [userInput, sampleText]);
 
   const handleInputChange = (e) => {
@@ -222,6 +249,54 @@ export default function Landing() {
     setAccuracy(currentAccuracy);
     setMistakes(errorCount);
 
+    // Trigger falling word animation when user completes a word
+    const newlyCompleted = [];
+    for (let i = lastCompletedWordIndexRef.current + 1; i < wordMeta.length; i++) {
+      if (value.length >= wordMeta[i].completeAt) {
+        newlyCompleted.push(wordMeta[i]);
+      } else {
+        break;
+      }
+    }
+
+    if (newlyCompleted.length > 0) {
+      lastCompletedWordIndexRef.current = newlyCompleted[newlyCompleted.length - 1].idx;
+      const containerEl = textContainerRef.current;
+      const cRect = containerEl?.getBoundingClientRect();
+
+      const spawned = newlyCompleted.map((meta) => {
+        const typedWord = value.slice(meta.start, meta.end);
+        const wordIsCorrect = typedWord === meta.word;
+        const wordEl = containerEl?.querySelector(`[data-word-index="${meta.idx}"]`);
+        let xPercent = 50;
+
+        if (cRect && wordEl && cRect.width > 0) {
+          const wRect = wordEl.getBoundingClientRect();
+          const rawPct = ((wRect.left + wRect.width / 2 - cRect.left) / cRect.width) * 100;
+          xPercent = Math.min(86, Math.max(14, rawPct));
+        }
+
+        return {
+          id: `${meta.idx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          word: meta.word,
+          isCorrect: wordIsCorrect,
+          xPercent,
+          driftX: Math.round((Math.random() - 0.5) * 32),
+          tilt: Number(((Math.random() - 0.5) * 12).toFixed(1))
+        };
+      });
+
+      setFallingWords((prev) => [...prev, ...spawned].slice(-18));
+
+      spawned.forEach((item) => {
+        const timerId = setTimeout(() => {
+          setFallingWords((prev) => prev.filter((w) => w.id !== item.id));
+          fallTimersRef.current = fallTimersRef.current.filter((id) => id !== timerId);
+        }, 1250);
+        fallTimersRef.current.push(timerId);
+      });
+    }
+
     if (value.length >= sampleText.length) {
       const finalSec = Math.max(Math.round((Date.now() - activeStart) / 1000), 1);
       setChartData(prev => {
@@ -240,6 +315,10 @@ export default function Landing() {
   };
 
   const handleReset = (targetDuration = duration) => {
+    fallTimersRef.current.forEach(clearTimeout);
+    fallTimersRef.current = [];
+    lastCompletedWordIndexRef.current = -1;
+    setFallingWords([]);
     setUserInput('');
     startTimeRef.current = null;
     statsRef.current = { correct: 0, total: 0, wpm: 0, accuracy: 100, mistakes: 0 };
@@ -277,6 +356,8 @@ export default function Landing() {
     
     return words.map((word, wordIndex) => {
       const wordStart = charIndex;
+      const meta = wordMeta[wordIndex];
+      const isWordDropped = meta ? userInput.length >= meta.completeAt : false;
       
       const wordChars = word.split('').map((char, i) => {
         const globalIndex = wordStart + i;
@@ -297,11 +378,23 @@ export default function Landing() {
             key={i}
             style={{
               color,
-              position: 'relative',
-              borderLeft: isCursor ? '2px solid var(--accent)' : 'none',
-              paddingLeft: isCursor ? '2px' : '0'
+              position: 'relative'
             }}
           >
+            {isCursor && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '-1px',
+                  top: '0.14em',
+                  bottom: '0.14em',
+                  width: '2px',
+                  backgroundColor: 'var(--accent)',
+                  pointerEvents: 'none'
+                }}
+              />
+            )}
             {char}
           </span>
         );
@@ -327,69 +420,96 @@ export default function Landing() {
         charIndex += 1; // increment for space
         
         return (
-          <span key={wordIndex} style={{ display: 'inline-block' }}>
+          <span
+            key={wordIndex}
+            data-word-index={wordIndex}
+            style={{
+              display: 'inline-block',
+              opacity: isWordDropped ? 0.38 : 1,
+              transform: isWordDropped ? 'translateY(3px)' : 'translateY(0)',
+              transition: 'opacity 0.25s ease, transform 0.25s ease'
+            }}
+          >
             {wordChars}
             <span
               style={{
                 color: spaceColor,
-                position: 'relative',
-                borderLeft: isSpaceCursor ? '2px solid var(--accent)' : 'none',
-                paddingLeft: isSpaceCursor ? '2px' : '0'
+                position: 'relative'
               }}
             >
+              {isSpaceCursor && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: '-1px',
+                    top: '0.14em',
+                    bottom: '0.14em',
+                    width: '2px',
+                    backgroundColor: 'var(--accent)',
+                    pointerEvents: 'none'
+                  }}
+                />
+              )}
               {' '}
             </span>
           </span>
         );
       }
       
-      return <span key={wordIndex} style={{ display: 'inline-block' }}>{wordChars}</span>;
+      return (
+        <span
+          key={wordIndex}
+          data-word-index={wordIndex}
+          style={{
+            display: 'inline-block',
+            opacity: isWordDropped ? 0.38 : 1,
+            transform: isWordDropped ? 'translateY(3px)' : 'translateY(0)',
+            transition: 'opacity 0.25s ease, transform 0.25s ease'
+          }}
+        >
+          {wordChars}
+        </span>
+      );
     });
   };
 
   return (
-    <div style={{ backgroundColor: 'var(--bg-base)', minHeight: '100vh' }}>
+    <div style={{ backgroundColor: 'var(--bg-base)', minHeight: '100dvh', overflowX: 'hidden' }}>
       <div style={{ opacity: isTyping ? 0.3 : 1, transition: 'opacity 0.3s' }}>
         <Navbar />
       </div>
 
-      <main 
-        className="px-4 sm:px-6 py-6 sm:py-8"
-        style={{ 
-          marginTop: '64px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: 'calc(100vh - 64px)'
-        }}
+      <main
+        className="px-4 sm:px-6 pt-20 pb-6 sm:pt-24 sm:pb-8 flex flex-col items-center justify-start sm:justify-center sm:min-h-screen"
       >
-        <div style={{ maxWidth: '1000px', width: '100%' }}>
+        <div className="w-full" style={{ maxWidth: '1000px' }}>
           {/* Mode Bar */}
-          <div 
-            className="px-4 py-3 sm:px-6 mb-6 sm:mb-8 flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-6"
-            style={{ 
+          <div
+            className="px-3 py-2 sm:px-6 sm:py-3 mb-4 sm:mb-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-6"
+            style={{
               backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border)',
               borderRadius: 'var(--radius-panel)',
               opacity: isTyping ? 0.3 : 1,
               transition: 'opacity 0.3s'
             }}
           >
             {/* Mode selector */}
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="grid grid-cols-3 sm:flex items-center justify-center gap-1 sm:gap-4 w-full max-w-[260px] sm:max-w-none sm:w-auto">
               {['time', 'words', 'quote'].map(m => (
                 <button
                   key={m}
+                  type="button"
                   onClick={() => setMode(m)}
+                  className="text-xs sm:text-sm px-2 sm:px-2.5 py-1 rounded text-center transition-colors"
                   style={{
-                    background: 'none',
+                    background: mode === m ? 'rgba(242, 183, 5, 0.14)' : 'none',
                     border: 'none',
                     color: mode === m ? 'var(--accent)' : 'var(--text-muted)',
                     cursor: 'pointer',
-                    fontSize: '14px',
                     fontFamily: 'var(--font-ui)',
-                    padding: '4px 8px',
-                    transition: 'color 0.1s'
+                    fontWeight: mode === m ? 600 : 500
                   }}
                 >
                   {m}
@@ -397,26 +517,26 @@ export default function Landing() {
               ))}
             </div>
 
-            <div className="hidden sm:block" style={{ width: '1px', height: '20px', backgroundColor: 'var(--border)' }} />
+            <div className="w-3/4 h-px sm:w-px sm:h-5" style={{ backgroundColor: 'var(--border)' }} />
 
             {/* Duration options */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center justify-center gap-2 sm:gap-3 flex-nowrap">
               {[15, 30, 60, 120].map(d => (
                 <button
                   key={d}
+                  type="button"
                   onClick={() => handleDurationChange(d)}
+                  className="text-xs sm:text-sm px-2 sm:px-2.5 py-1 rounded whitespace-nowrap transition-colors"
                   style={{
-                    background: 'none',
+                    background: duration === d ? 'rgba(242, 183, 5, 0.14)' : 'none',
                     border: 'none',
                     color: duration === d ? 'var(--accent)' : 'var(--text-muted)',
                     cursor: 'pointer',
-                    fontSize: '14px',
-                    fontFamily: 'var(--font-ui)',
-                    padding: '4px 8px',
-                    transition: 'color 0.1s'
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: duration === d ? 600 : 500
                   }}
                 >
-                  {d}
+                  {d}s
                 </button>
               ))}
             </div>
@@ -424,66 +544,135 @@ export default function Landing() {
 
           {/* Stats (shown once typing starts) */}
           {isTyping && (
-            <div className="flex flex-wrap gap-4 sm:gap-6 justify-center mb-4 text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            <div className="flex flex-wrap gap-4 sm:gap-6 justify-center mb-3 sm:mb-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               <div>
-                <span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '18px' }}>{wpm}</span> wpm
+                <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--accent)' }}>{wpm}</span> wpm
               </div>
               <div>
-                <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '18px' }}>{accuracy}%</span> accuracy
+                <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{accuracy}%</span> accuracy
               </div>
               <div>
-                <span style={{ color: timeLeft <= 10 ? 'var(--error)' : 'var(--text-primary)', fontWeight: 600, fontSize: '18px' }}>{timeLeft}s</span>
+                <span className="text-base sm:text-lg font-semibold" style={{ color: timeLeft <= 10 ? 'var(--error)' : 'var(--text-primary)' }}>{timeLeft}s</span>
               </div>
             </div>
           )}
 
           {/* Typing Area or Results */}
           {!isComplete ? (
-            <div onClick={() => inputRef.current?.focus()} className="relative mb-4" style={{ cursor: 'text' }}>
+            <div className="mb-3 sm:mb-4">
+              {!isTyping && userInput.length === 0 && (
+                <p
+                  className="md:hidden text-center text-xs mb-2.5"
+                  style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}
+                >
+                  Tap the text below to start typing
+                </p>
+              )}
+
               <div
-                style={{
-                  height: '4.8em',
-                  fontSize: 'clamp(18px, 4.5vw, 28px)',
-                  lineHeight: '1.6',
-                  overflow: 'hidden',
-                  position: 'relative'
-                }}
+                onClick={() => inputRef.current?.focus()}
+                className="relative rounded-lg px-1 py-1 sm:px-0 sm:py-0"
+                style={{ cursor: 'text' }}
               >
-                <div 
-                  ref={textContainerRef}
-                  style={{ 
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 'inherit',
+                <div
+                  style={{
+                    height: '4.8em',
+                    fontSize: 'clamp(17px, 4.4vw, 28px)',
                     lineHeight: '1.6',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    transform: `translateY(-${scrollOffset}px)`,
-                    transition: 'transform 0.2s ease-out'
+                    overflow: 'hidden',
+                    position: 'relative'
                   }}
                 >
-                  {renderText()}
+                  <div 
+                    ref={textContainerRef}
+                    style={{ 
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 'inherit',
+                      lineHeight: '1.6',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      transform: `translateY(-${scrollOffset}px)`,
+                      transition: 'transform 0.2s ease-out'
+                    }}
+                  >
+                    {renderText()}
+                  </div>
                 </div>
+
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={userInput}
+                  onChange={handleInputChange}
+                  onFocus={() => {
+                    if (window.innerWidth < 768) {
+                      setTimeout(() => {
+                        textContainerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                      }, 150);
+                    }
+                  }}
+                  style={{ 
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    opacity: 0,
+                    fontSize: '16px',
+                    cursor: 'text'
+                  }}
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  aria-label="Typing test input"
+                />
               </div>
 
-              <input
-                ref={inputRef}
-                type="text"
-                value={userInput}
-                onChange={handleInputChange}
-                style={{ 
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  opacity: 0,
-                  cursor: 'text'
+              {/* Falling Words Downside Stage */}
+              <div
+                aria-hidden="true"
+                className={`relative overflow-hidden pointer-events-none select-none transition-all duration-300 ${
+                  isTyping || fallingWords.length > 0 ? 'h-16 sm:h-24 mt-2' : 'h-0 mt-0'
+                }`}
+                style={{
+                  maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)'
                 }}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck="false"
-                aria-label="Typing test input"
-              />
+              >
+                {(isTyping || fallingWords.length > 0) && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: '8%',
+                      right: '8%',
+                      height: '1px',
+                      background: 'linear-gradient(90deg, transparent, rgba(242, 183, 5, 0.35), transparent)'
+                    }}
+                  />
+                )}
+
+                {fallingWords.map((item) => (
+                  <span
+                    key={item.id}
+                    className="falling-word-token"
+                    style={{
+                      left: `${item.xPercent}%`,
+                      '--drift-x': `${item.driftX}px`,
+                      '--tilt': `${item.tilt}deg`,
+                      color: item.isCorrect ? 'var(--accent)' : 'var(--error)',
+                      backgroundColor: item.isCorrect ? 'rgba(242, 183, 5, 0.14)' : 'rgba(229, 98, 106, 0.14)',
+                      border: `1px solid ${item.isCorrect ? 'rgba(242, 183, 5, 0.45)' : 'rgba(229, 98, 106, 0.45)'}`,
+                      boxShadow: item.isCorrect
+                        ? '0 6px 18px rgba(242, 183, 5, 0.18)'
+                        : '0 6px 18px rgba(229, 98, 106, 0.18)'
+                    }}
+                  >
+                    {item.word}
+                  </span>
+                ))}
+              </div>
             </div>
           ) : (
             /* Results */
@@ -527,12 +716,20 @@ export default function Landing() {
           )}
 
           {/* Restart button */}
-          <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-            <button onClick={() => handleReset()} className="btn-icon" style={{ width: '40px', height: '40px' }}>
+          <div className="flex flex-col items-center justify-center my-3 sm:my-4">
+            <button
+              type="button"
+              onClick={() => handleReset()}
+              className="btn-icon w-11 h-11 flex items-center justify-center rounded"
+              aria-label="Restart test"
+            >
               <RotateCcw size={20} />
             </button>
-            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '8px' }}>
+            <div className="hidden md:block text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
               Tab to restart
+            </div>
+            <div className="md:hidden text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+              Tap to restart
             </div>
           </div>
 
@@ -618,8 +815,8 @@ export default function Landing() {
           )}
 
           {!keyboardVisible && (
-            <div style={{ textAlign: 'center', marginTop: '32px' }}>
-              <button onClick={() => setKeyboardVisible(true)} className="btn-icon">
+            <div className="hidden md:block text-center mt-8">
+              <button onClick={() => setKeyboardVisible(true)} className="btn-icon" aria-label="Show keyboard">
                 <Eye size={16} />
               </button>
             </div>
@@ -627,7 +824,7 @@ export default function Landing() {
 
           {/* Live WPM Graph while typing */}
           {!isComplete && isTyping && chartData.time.length >= 2 && (
-            <div className="panel p-4 sm:p-5" style={{ maxWidth: '720px', margin: '24px auto 0', borderWidth: '1.5px' }}>
+            <div className="panel w-full overflow-hidden p-4 sm:p-5" style={{ maxWidth: '720px', margin: '24px auto 0', borderWidth: '1.5px' }}>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
                   Live Speed & Accuracy
@@ -637,7 +834,7 @@ export default function Landing() {
                 </span>
               </div>
               <ResultChart
-                className="h-44"
+                className="h-40 sm:h-48"
                 data={{
                   series1Name: 'WPM',
                   series2Name: 'Accuracy (%)',
@@ -650,30 +847,30 @@ export default function Landing() {
           )}
 
           {/* Footer */}
-          <footer className="mt-8 sm:mt-12 text-center text-sm pb-6">
-            <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-              <Link to="/leaderboard" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>Leaderboard</Link>
-              <Link to="/about" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>About</Link>
+          <footer className="mt-6 sm:mt-12 text-center pb-4 sm:pb-6">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-3 sm:gap-6 max-w-[280px] sm:max-w-none mx-auto text-xs sm:text-sm">
+              <Link to="/leaderboard" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Leaderboard</Link>
+              <Link to="/about" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>About</Link>
               {isAuthenticated ? (
                 <>
-                  <Link to="/ai-practice" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>Ghost Mode</Link>
-                  <Link to="/multiplayer" className="link landing-footer-link" style={{ fontFamily: 'var(--font-ui)' }}>Multiplayer</Link>
+                  <Link to="/ai-practice" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Ghost Mode</Link>
+                  <Link to="/multiplayer" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Multiplayer</Link>
                 </>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => openAuthModal('signup')}
-                    className="link landing-footer-link"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-ui)' }}
+                    className="link landing-footer-link py-1.5 sm:py-0 text-center"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
                   >
                     Ghost Mode
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuthModal('signup')}
-                    className="link landing-footer-link"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-ui)' }}
+                    className="link landing-footer-link py-1.5 sm:py-0 text-center"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
                   >
                     Multiplayer
                   </button>
@@ -693,6 +890,44 @@ export default function Landing() {
 
         .landing-footer-link:hover {
           color: var(--accent) !important;
+        }
+
+        .falling-word-token {
+          position: absolute;
+          top: 4px;
+          padding: 3px 10px;
+          border-radius: 6px;
+          font-family: var(--font-mono);
+          font-size: clamp(12px, 2.8vw, 15px);
+          font-weight: 600;
+          white-space: nowrap;
+          will-change: transform, opacity;
+          animation: wordCascadeDown 1.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes wordCascadeDown {
+          0% {
+            opacity: 0;
+            transform: translate(-50%, -10px) scale(1.1) rotate(0deg);
+          }
+          14% {
+            opacity: 1;
+            transform: translate(-50%, 6px) scale(1) rotate(calc(var(--tilt) * 0.3));
+          }
+          65% {
+            opacity: 0.85;
+            transform: translate(calc(-50% + var(--drift-x) * 0.65), 54px) scale(0.95) rotate(calc(var(--tilt) * 0.8));
+          }
+          100% {
+            opacity: 0;
+            transform: translate(calc(-50% + var(--drift-x)), 92px) scale(0.86) rotate(var(--tilt));
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .falling-word-token {
+            animation-duration: 0.4s;
+          }
         }
 
         @media (max-width: 768px) {

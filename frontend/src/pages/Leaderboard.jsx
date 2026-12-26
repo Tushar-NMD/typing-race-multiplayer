@@ -58,7 +58,19 @@ export default function Leaderboard() {
     result.sort((a, b) => {
       const valA = Number(a[sortBy] ?? a.avgWpm ?? 0);
       const valB = Number(b[sortBy] ?? b.avgWpm ?? 0);
-      return valB - valA;
+      if (valB !== valA) return valB - valA;
+
+      // Tie-breaker: higher accuracy ranks first when WPM (or primary metric) matches
+      const accDiff = Number(b.avgAccuracy ?? 0) - Number(a.avgAccuracy ?? 0);
+      if (accDiff !== 0) return accDiff;
+
+      const avgWpmDiff = Number(b.avgWpm ?? 0) - Number(a.avgWpm ?? 0);
+      if (avgWpmDiff !== 0) return avgWpmDiff;
+
+      const bestWpmDiff = Number(b.bestWpm ?? 0) - Number(a.bestWpm ?? 0);
+      if (bestWpmDiff !== 0) return bestWpmDiff;
+
+      return Number(b.games ?? 0) - Number(a.games ?? 0);
     });
 
     return result;

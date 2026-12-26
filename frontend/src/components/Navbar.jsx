@@ -45,7 +45,7 @@ export default function Navbar() {
 
   return (
     <header
-      className="navbar fixed top-0 left-0 right-0 z-50"
+      className="navbar fixed top-0 left-0 right-0 z-50 w-full h-14 sm:h-16"
       style={{
         backgroundColor: 'var(--bg-base)',
         borderBottom: '1px solid var(--border)'
@@ -53,17 +53,18 @@ export default function Navbar() {
     >
       <nav 
         ref={menuRef}
-        className="mx-auto h-16 flex items-center justify-between px-4 sm:px-6"
+        className="mx-auto h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6"
         style={{ maxWidth: '1000px' }}
       >
         {/* Logo & Brand */}
-        <div className="flex items-center gap-6 md:gap-8 min-w-0">
+        <div className="flex items-center gap-4 md:gap-8 min-w-0">
           <Link 
             to="/" 
-            className="flex items-center gap-2 group whitespace-nowrap"
+            className="flex items-center gap-2 group whitespace-nowrap shrink-0"
           >
-            <div className="w-8 h-8 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent)' }}>
-              <Keyboard size={18} style={{ color: 'var(--bg-base)' }} />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent)' }}>
+              <Keyboard size={16} className="sm:hidden" style={{ color: 'var(--bg-base)' }} />
+              <Keyboard size={18} className="hidden sm:block" style={{ color: 'var(--bg-base)' }} />
             </div>
             <span className="text-base sm:text-lg font-semibold" style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>
               TypeVerse
@@ -145,9 +146,8 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => openAuthModal('signup')}
-                className="btn-primary navbar-cta-btn px-3 sm:px-4 text-xs sm:text-[13px]"
+                className="btn-primary navbar-cta-btn h-8 sm:h-9 px-2.5 sm:px-4 text-xs sm:text-[13px] whitespace-nowrap"
                 style={{
-                  height: '36px',
                   fontWeight: '600',
                   backgroundColor: 'var(--accent)',
                   color: 'var(--bg-base)',
@@ -163,7 +163,7 @@ export default function Navbar() {
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden btn-icon"
+            className="md:hidden btn-icon w-8 h-8 sm:w-9 sm:h-9 shrink-0"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}

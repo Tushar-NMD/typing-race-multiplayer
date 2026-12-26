@@ -21,160 +21,149 @@ export default function WaitingRoom() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [canStart, setCanStart] = useState(false);
+  const [isMember, setIsMember] = useState(false);
 
   // Helper functions
   const getUserId = () => {
     if (!user) return null;
-    return user._id || user.id;
+    return String(user._id || user.id);
   };
 
   const getHostId = () => {
-    if (!room?.hostId) return null;
-    return typeof room.hostId === 'object' ? room.hostId._id : room.hostId;
+    const rawHost = room?.hostId ?? room?.host;
+    if (!rawHost) return null;
+    return String(typeof rawHost === 'object' ? rawHost._id : rawHost);
   };
 
   const inviteLink = `${window.location.origin}/multiplayer?code=${roomCode}`;
-  
-  // Debug: Log user object
-  console.log('👤 Current user object:', user);
-  
   const isHost = getHostId() === getUserId();
-  
-  console.log('🎯 Host check:', {
-    roomHostId: getHostId(),
-    userId: getUserId(),
-    userObject: user,
-    isHost,
-    roomHostIdRaw: room?.hostId
-  });
 
-  // Debug logging for button state
+  // Keep canStart synced with players list
   useEffect(() => {
-    console.log('🔍 Button state debug:', {
-      isHost,
-      canStart,
-      playersLength: players.length,
-      readyCount: players.filter(p => p.ready).length,
-      shouldBeDisabled: !canStart || players.length < 2
-    });
-  }, [isHost, canStart, players]);
+    const readyCount = players.filter((p) => p.ready).length;
+    setCanStart(players.length >= 2 && readyCount === players.length);
+  }, [players]);
 
-  // Fetch room data and join socket room
+  // Fetch room data (and auto-join if user opened /multiplayer/waiting?code= directly)
   useEffect(() => {
     if (!roomCode) {
       navigate('/multiplayer');
       return;
     }
 
-    const fetchRoom = async () => {
+    if (!user) return;
+
+    const normalizedCode = roomCode.trim().toUpperCase();
+    const currentUserId = String(user._id || user.id || '');
+
+    const fetchAndEnsureMember = async () => {
       try {
-        console.log('📡 Fetching room data for:', roomCode);
-        const response = await roomService.getRoom(roomCode);
-        console.log('📡 Room response:', response);
-        
-        if (response.success) {
-          console.log('📡 Room data:', response.room);
-          console.log('📡 Host ID:', response.room.hostId);
-          console.log('📡 Current user ID:', user?._id);
-          
-          setRoom(response.room);
-          setPlayers(response.room.players);
-          
-          // Set current user's ready status from room data
-          const currentPlayer = response.room.players.find(p => {
-            const userId = getUserId();
-            console.log('🔍 Comparing player:', { playerId: p.userId, userId, match: p.userId === userId });
-            return p.userId === userId;
-          });
-          console.log('📡 Current player in room:', currentPlayer);
-          
-          if (currentPlayer) {
-            setReady(currentPlayer.ready);
-            console.log('📡 Setting ready status to:', currentPlayer.ready);
-          }
-          
+        const response = await roomService.getRoom(normalizedCode);
+        if (!response.success || !response.room) {
+          setError('Room not found');
           setLoading(false);
+          return;
         }
+
+        let activeRoom = response.room;
+        let currentPlayer = activeRoom.players.find(
+          (p) => String(p.userId?._id || p.userId) === currentUserId
+        );
+
+        if (!currentPlayer) {
+          if (activeRoom.status !== 'waiting') {
+            setError('Match is already in progress.');
+            setLoading(false);
+            setTimeout(() => navigate('/multiplayer'), 2000);
+            return;
+          }
+          if (activeRoom.players.length >= activeRoom.maxPlayers) {
+            setError(`Room is full (${activeRoom.players.length}/${activeRoom.maxPlayers} players).`);
+            setLoading(false);
+            setTimeout(() => navigate('/multiplayer'), 2000);
+            return;
+          }
+          if (activeRoom.hasPassword) {
+            navigate(`/multiplayer?code=${normalizedCode}`, { replace: true });
+            return;
+          }
+
+          const joinRes = await roomService.joinRoom(normalizedCode);
+          if (joinRes.success && joinRes.room) {
+            activeRoom = joinRes.room;
+            currentPlayer = activeRoom.players.find(
+              (p) => String(p.userId?._id || p.userId) === currentUserId
+            );
+          }
+        }
+
+        setRoom(activeRoom);
+        setPlayers(activeRoom.players || []);
+        if (currentPlayer) {
+          setReady(Boolean(currentPlayer.ready));
+          setIsMember(true);
+        }
+        setLoading(false);
       } catch (err) {
-        console.error('❌ Error fetching room:', err);
-        setError('Failed to load room');
+        if (err.response?.status === 401) {
+          navigate(`/multiplayer?code=${normalizedCode}`, { replace: true });
+          return;
+        }
+        setError(err.response?.data?.message || 'Failed to load room');
+        setLoading(false);
         setTimeout(() => navigate('/multiplayer'), 2000);
       }
     };
 
-    fetchRoom();
+    fetchAndEnsureMember();
   }, [roomCode, navigate, user]);
 
   // Socket.IO event handlers
   useEffect(() => {
-    if (!socket || !connected || !roomCode) return;
+    if (!socket || !connected || !roomCode || !isMember) return;
 
-    console.log('🔌 Joining socket room:', roomCode);
-    
     // Join the socket room
     socket.emit('join-room', { roomCode });
 
     // Listen for room state updates
     socket.on('room-state', (data) => {
-      console.log('📊 Received room state:', data);
       setRoom(data);
-      setPlayers(data.players);
+      setPlayers(data.players || []);
     });
 
     // Player joined
-    socket.on('player-joined', (data) => {
-      console.log('Player joined:', data.username);
-      // Refresh room data
+    socket.on('player-joined', () => {
       roomService.getRoom(roomCode).then(res => {
-        if (res.success) {
-          setPlayers(res.room.players);
+        if (res.success && res.room) {
+          setRoom(res.room);
+          setPlayers(res.room.players || []);
         }
       });
     });
 
     // Player left
     socket.on('player-left', (data) => {
-      console.log('Player left:', data.username);
-      setPlayers(prev => prev.filter(p => p.userId !== data.userId));
+      setPlayers(prev => prev.filter(p => String(p.userId?._id || p.userId) !== String(data.userId)));
     });
 
     // Player ready status changed
     socket.on('player-ready-status', (data) => {
-      console.log('Player ready status changed:', data);
-      setPlayers(prev => {
-        const updated = prev.map(p => 
-          p.userId === data.userId 
+      setPlayers(prev =>
+        prev.map(p =>
+          String(p.userId?._id || p.userId) === String(data.userId)
             ? { ...p, ready: data.isReady }
             : p
-        );
-        console.log('Updated players:', updated);
-        
-        // Check if all players are ready (at least 2 players)
-        const readyCount = updated.filter(p => p.ready).length;
-        const totalCount = updated.length;
-        console.log(`Ready count: ${readyCount}/${totalCount}`);
-        
-        if (readyCount >= 2 && readyCount === totalCount) {
-          setCanStart(true);
-        } else {
-          setCanStart(false);
-        }
-        
-        return updated;
-      });
+        )
+      );
     });
 
     // All players ready
     socket.on('all-players-ready', (data) => {
-      console.log('🎯 RECEIVED all-players-ready event:', data);
-      console.log('🎯 Current canStart before update:', canStart);
       setCanStart(data.canStart);
-      console.log('🎯 Setting canStart to:', data.canStart);
     });
 
     // Game starting countdown
-    socket.on('game-starting', (data) => {
-      console.log('🎮 Received game-starting event:', data);
+    socket.on('game-starting', () => {
       startCountdown();
     });
 
@@ -193,7 +182,7 @@ export default function WaitingRoom() {
       socket.off('game-starting');
       socket.off('error');
     };
-  }, [socket, connected, roomCode]);
+  }, [socket, connected, roomCode, isMember]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteLink);
@@ -463,8 +452,9 @@ export default function WaitingRoom() {
             {players.map((player, index) => {
               const hostId = getHostId();
               const userId = getUserId();
-              const playerIsHost = player.userId === hostId || player.userId?._id === hostId;
-              const isCurrentUser = player.userId === userId;
+              const playerId = String(player.userId?._id || player.userId || '');
+              const playerIsHost = Boolean(hostId && playerId === hostId);
+              const isCurrentUser = Boolean(userId && playerId === userId);
 
               return (
                 <div

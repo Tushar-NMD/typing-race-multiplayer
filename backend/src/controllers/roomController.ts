@@ -50,7 +50,7 @@ export const createRoom = async (req: AuthRequest, res: Response) => {
 // @access  Public
 export const getRoom = async (req: AuthRequest, res: Response) => {
   try {
-    const { roomCode } = req.params;
+    const roomCode = String(req.params.roomCode || '').trim().toUpperCase();
 
     const room = await Room.findOne({ roomCode }).populate('hostId', 'name username');
 
@@ -58,9 +58,16 @@ export const getRoom = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ success: false, message: 'Room not found' });
     }
 
+    const roomObj = room.toObject();
+    const hasPassword = Boolean(roomObj.password);
+    delete roomObj.password;
+
     res.json({
       success: true,
-      room
+      room: {
+        ...roomObj,
+        hasPassword
+      }
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -92,8 +99,8 @@ export const getPublicRooms = async (req: AuthRequest, res: Response) => {
 // @access  Private
 export const joinRoom = async (req: AuthRequest, res: Response) => {
   try {
-    const { roomCode } = req.params;
-    const { password } = req.body;
+    const roomCode = String(req.params.roomCode || '').trim().toUpperCase();
+    const { password = '' } = req.body;
     const userId = req.user?._id;
     const username = req.user?.username;
 
@@ -103,20 +110,29 @@ export const joinRoom = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ success: false, message: 'Room not found' });
     }
 
+    // Check if already in room (idempotent join)
+    const alreadyInRoom = room.players.some(p => p.userId.toString() === userId?.toString());
+    if (alreadyInRoom) {
+      return res.json({
+        success: true,
+        alreadyInRoom: true,
+        room
+      });
+    }
+
+    // Check if room is accepting players
+    if (room.status !== 'waiting') {
+      return res.status(400).json({ success: false, message: 'Game is already in progress' });
+    }
+
     // Check if room is full
     if (room.players.length >= room.maxPlayers) {
       return res.status(400).json({ success: false, message: 'Room is full' });
     }
 
-    // Check if already in room
-    const alreadyInRoom = room.players.some(p => p.userId.toString() === userId?.toString());
-    if (alreadyInRoom) {
-      return res.status(400).json({ success: false, message: 'Already in this room' });
-    }
-
-    // Check password if private
-    if (room.isPrivate && room.password !== password) {
-      return res.status(401).json({ success: false, message: 'Incorrect password' });
+    // Check password if room has one
+    if (room.password && room.password !== password) {
+      return res.status(401).json({ success: false, message: 'Incorrect password', requiresPassword: true });
     }
 
     // Add player

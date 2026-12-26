@@ -166,6 +166,49 @@ export const getUserStats = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const buildLeaderboardStats = (results: any[]) => {
+  const playerStats = new Map();
+
+  results.forEach((result: any) => {
+    if (!result.userId) return; // Skip results where the user has been deleted
+
+    const userId = (result.userId as any)._id.toString();
+    if (!playerStats.has(userId)) {
+      playerStats.set(userId, {
+        userId: (result.userId as any)._id,
+        username: (result.userId as any).username,
+        avatar: (result.userId as any).avatar,
+        games: 0,
+        wins: 0,
+        totalWpm: 0,
+        totalAccuracy: 0,
+        bestWpm: 0
+      });
+    }
+
+    const stats = playerStats.get(userId);
+    stats.games += 1;
+    if (result.position === 1) stats.wins += 1;
+    stats.totalWpm += result.wpm;
+    stats.totalAccuracy += result.accuracy;
+    stats.bestWpm = Math.max(stats.bestWpm, result.wpm);
+  });
+
+  return Array.from(playerStats.values())
+    .map(stat => ({
+      ...stat,
+      avgWpm: Math.round(stat.totalWpm / stat.games),
+      avgAccuracy: Math.round(stat.totalAccuracy / stat.games),
+      winRate: Math.round((stat.wins / stat.games) * 100)
+    }))
+    .sort((a, b) => {
+      if (b.avgWpm !== a.avgWpm) return b.avgWpm - a.avgWpm;
+      if (b.avgAccuracy !== a.avgAccuracy) return b.avgAccuracy - a.avgAccuracy;
+      if (b.bestWpm !== a.bestWpm) return b.bestWpm - a.bestWpm;
+      return b.games - a.games;
+    });
+};
+
 // @desc    Get global leaderboard
 // @route   GET /api/matches/leaderboard
 // @access  Public
@@ -185,49 +228,14 @@ export const getLeaderboard = async (req: any, res: Response) => {
       dateFilter = { createdAt: { $gte: monthAgo } };
     }
 
-    // Get top players by WPM
+    // Get top results ordered by WPM, then accuracy
     const leaderboard = await Result.find(dateFilter)
       .populate('userId', 'username avatar')
-      .sort({ wpm: -1 })
+      .sort({ wpm: -1, accuracy: -1 })
       .limit(Number(limit))
       .exec();
 
-    // Group by user and calculate stats
-    const playerStats = new Map();
-    leaderboard.forEach((result: any) => {
-      if (!result.userId) return; // Skip results where the user has been deleted
-
-      const userId = (result.userId as any)._id.toString();
-      if (!playerStats.has(userId)) {
-        playerStats.set(userId, {
-          userId: (result.userId as any)._id,
-          username: (result.userId as any).username,
-          avatar: (result.userId as any).avatar,
-          games: 0,
-          wins: 0,
-          totalWpm: 0,
-          totalAccuracy: 0,
-          bestWpm: 0
-        });
-      }
-
-      const stats = playerStats.get(userId);
-      stats.games += 1;
-      if (result.position === 1) stats.wins += 1;
-      stats.totalWpm += result.wpm;
-      stats.totalAccuracy += result.accuracy;
-      stats.bestWpm = Math.max(stats.bestWpm, result.wpm);
-    });
-
-    // Calculate averages and sort
-    const sorted = Array.from(playerStats.values())
-      .map(stat => ({
-        ...stat,
-        avgWpm: Math.round(stat.totalWpm / stat.games),
-        avgAccuracy: Math.round(stat.totalAccuracy / stat.games),
-        winRate: Math.round((stat.wins / stat.games) * 100)
-      }))
-      .sort((a, b) => b.avgWpm - a.avgWpm);
+    const sorted = buildLeaderboardStats(leaderboard);
 
     res.json({
       success: true,
@@ -255,7 +263,7 @@ export const getFriendLeaderboard = async (req: AuthRequest, res: Response) => {
     }
 
     // Get friends list
-    const friendIds = user.friends || [];
+    const friendIds = [...(user.friends || [])];
     if (userId) {
       friendIds.push(userId); // Include self
     }
@@ -265,38 +273,7 @@ export const getFriendLeaderboard = async (req: AuthRequest, res: Response) => {
       .populate('userId', 'username avatar')
       .exec();
 
-    const playerStats = new Map();
-    results.forEach((result: any) => {
-      const userId = (result.userId as any)._id.toString();
-      if (!playerStats.has(userId)) {
-        playerStats.set(userId, {
-          userId: (result.userId as any)._id,
-          username: (result.userId as any).username,
-          avatar: (result.userId as any).avatar,
-          games: 0,
-          wins: 0,
-          totalWpm: 0,
-          totalAccuracy: 0,
-          bestWpm: 0
-        });
-      }
-
-      const stats = playerStats.get(userId);
-      stats.games += 1;
-      if (result.position === 1) stats.wins += 1;
-      stats.totalWpm += result.wpm;
-      stats.totalAccuracy += result.accuracy;
-      stats.bestWpm = Math.max(stats.bestWpm, result.wpm);
-    });
-
-    const sorted = Array.from(playerStats.values())
-      .map(stat => ({
-        ...stat,
-        avgWpm: Math.round(stat.totalWpm / stat.games),
-        avgAccuracy: Math.round(stat.totalAccuracy / stat.games),
-        winRate: Math.round((stat.wins / stat.games) * 100)
-      }))
-      .sort((a, b) => b.avgWpm - a.avgWpm);
+    const sorted = buildLeaderboardStats(results);
 
     res.json({
       success: true,

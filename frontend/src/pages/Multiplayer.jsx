@@ -1,16 +1,23 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { Users, Lock, PlusCircle, LogIn, Globe, RefreshCw } from 'lucide-react';
 import { roomService } from '../services/roomService';
+import { useAuth } from '../context/AuthContext';
 
 export default function Multiplayer() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('create');
   const [roomCode, setRoomCode] = useState('');
+  const [joinPassword, setJoinPassword] = useState('');
+  const [requiresPassword, setRequiresPassword] = useState(false);
   const [publicRooms, setPublicRooms] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [joiningInvite, setJoiningInvite] = useState(false);
   const [error, setError] = useState('');
+  const handledInviteRef = useRef('');
   const [createForm, setCreateForm] = useState({
     maxPlayers: 4,
     password: '',
@@ -18,6 +25,84 @@ export default function Multiplayer() {
     language: 'english',
     isPrivate: false
   });
+
+  // Handle invite link (?code=ABC123)
+  useEffect(() => {
+    const inviteCode = searchParams.get('code')?.trim().toUpperCase();
+    if (!inviteCode || handledInviteRef.current === inviteCode) return;
+    handledInviteRef.current = inviteCode;
+
+    const handleInviteJoin = async () => {
+      setJoiningInvite(true);
+      setError('');
+
+      try {
+        const roomRes = await roomService.getRoom(inviteCode);
+        if (!roomRes?.success || !roomRes.room) {
+          setError(`Room #${inviteCode} was not found.`);
+          setActiveTab('join');
+          setRoomCode(inviteCode);
+          return;
+        }
+
+        const targetRoom = roomRes.room;
+        const currentUserId = String(user?._id || user?.id || '');
+        const alreadyInRoom = targetRoom.players?.some(
+          (p) => String(p.userId?._id || p.userId) === currentUserId
+        );
+
+        if (alreadyInRoom) {
+          navigate(`/multiplayer/waiting?code=${inviteCode}`, { replace: true });
+          return;
+        }
+
+        if (targetRoom.status !== 'waiting') {
+          setError(`Match in room #${inviteCode} is already in progress. Try another room or create one.`);
+          setActiveTab('public');
+          return;
+        }
+
+        if (targetRoom.players.length >= targetRoom.maxPlayers) {
+          setError(`Room #${inviteCode} is already full (${targetRoom.players.length}/${targetRoom.maxPlayers} players).`);
+          setActiveTab('public');
+          return;
+        }
+
+        if (targetRoom.hasPassword) {
+          setActiveTab('join');
+          setRoomCode(inviteCode);
+          setRequiresPassword(true);
+          setError(`Room #${inviteCode} is password-protected. Enter the password to join.`);
+          return;
+        }
+
+        const joinRes = await roomService.joinRoom(inviteCode);
+        if (joinRes.success) {
+          navigate(`/multiplayer/waiting?code=${inviteCode}`, { replace: true });
+        }
+      } catch (err) {
+        const status = err.response?.status;
+        const msg = err.response?.data?.message || 'Failed to join invited room';
+        if (status === 401 || err.response?.data?.requiresPassword) {
+          setActiveTab('join');
+          setRoomCode(inviteCode);
+          setRequiresPassword(true);
+          setError(`Room #${inviteCode} requires a password to join.`);
+        } else {
+          setError(msg);
+          setActiveTab('join');
+          setRoomCode(inviteCode);
+        }
+      } finally {
+        setJoiningInvite(false);
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('code');
+        setSearchParams(nextParams, { replace: true });
+      }
+    };
+
+    handleInviteJoin();
+  }, [searchParams, setSearchParams, navigate, user]);
 
   useEffect(() => {
     if (activeTab === 'public') {
@@ -61,7 +146,8 @@ export default function Multiplayer() {
     e.preventDefault();
     setError('');
 
-    if (roomCode.trim().length !== 6) {
+    const code = roomCode.trim().toUpperCase();
+    if (code.length !== 6) {
       setError('Room code must be exactly 6 characters');
       return;
     }
@@ -69,11 +155,14 @@ export default function Multiplayer() {
     setLoading(true);
 
     try {
-      const response = await roomService.joinRoom(roomCode.trim().toUpperCase());
+      const response = await roomService.joinRoom(code, joinPassword);
       if (response.success) {
-        navigate(`/multiplayer/waiting?code=${roomCode.trim().toUpperCase()}`);
+        navigate(`/multiplayer/waiting?code=${code}`);
       }
     } catch (err) {
+      if (err.response?.status === 401 || err.response?.data?.requiresPassword) {
+        setRequiresPassword(true);
+      }
       setError(err.response?.data?.message || 'Failed to join room');
     } finally {
       setLoading(false);
@@ -139,6 +228,20 @@ export default function Multiplayer() {
             </button>
           )}
         </div>
+
+        {joiningInvite && (
+          <div className="panel mb-5 flex items-center gap-3" style={{
+            padding: '12px 16px',
+            backgroundColor: 'rgba(242, 183, 5, 0.12)',
+            borderColor: 'var(--accent)',
+            borderWidth: '1.5px'
+          }}>
+            <RefreshCw size={14} className="animate-spin" style={{ color: 'var(--accent)' }} />
+            <span className="text-sm" style={{ color: 'var(--accent)', fontFamily: 'var(--font-ui)' }}>
+              Joining invited room...
+            </span>
+          </div>
+        )}
 
         {error && (
           <div className="panel mb-5 flex items-center gap-2" style={{ 
@@ -373,7 +476,10 @@ export default function Multiplayer() {
               <input
                 type="text"
                 value={roomCode}
-                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setRoomCode(e.target.value.toUpperCase());
+                  setRequiresPassword(false);
+                }}
                 placeholder="ABC123"
                 maxLength={6}
                 required
@@ -384,6 +490,24 @@ export default function Multiplayer() {
                   letterSpacing: '0.3em'
                 }}
               />
+
+              {requiresPassword && (
+                <div className="relative mb-5 text-left">
+                  <Lock size={14} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    value={joinPassword}
+                    onChange={(e) => setJoinPassword(e.target.value)}
+                    placeholder="Enter room password"
+                    required
+                    className="input-field w-full pl-11"
+                    style={{
+                      borderWidth: '1.5px',
+                      fontFamily: 'var(--font-ui)'
+                    }}
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"
