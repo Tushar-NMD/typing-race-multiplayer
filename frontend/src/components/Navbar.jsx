@@ -146,7 +146,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => openAuthModal('signup')}
-                className="btn-primary navbar-cta-btn h-8 sm:h-9 px-2.5 sm:px-4 text-xs sm:text-[13px] whitespace-nowrap"
+                className="btn-primary navbar-cta-btn h-8 sm:h-9 px-3 sm:px-4 rounded-full sm:rounded text-xs sm:text-[13px] whitespace-nowrap"
                 style={{
                   fontWeight: '600',
                   backgroundColor: 'var(--accent)',

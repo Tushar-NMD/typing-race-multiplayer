@@ -481,396 +481,398 @@ export default function Landing() {
       </div>
 
       <main
-        className="px-4 sm:px-6 pt-20 pb-6 sm:pt-24 sm:pb-8 flex flex-col items-center justify-start sm:justify-center sm:min-h-screen"
+        className="px-4 sm:px-6 pt-18 pb-5 sm:pt-24 sm:pb-8 flex flex-col items-center justify-between sm:justify-center min-h-[100dvh] sm:min-h-screen"
+        style={{ paddingTop: '72px' }}
       >
-        <div className="w-full" style={{ maxWidth: '1000px' }}>
-          {/* Mode Bar */}
-          <div
-            className="px-3 py-2 sm:px-6 sm:py-3 mb-4 sm:mb-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-6"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-panel)',
-              opacity: isTyping ? 0.3 : 1,
-              transition: 'opacity 0.3s'
-            }}
-          >
-            {/* Mode selector */}
-            <div className="grid grid-cols-3 sm:flex items-center justify-center gap-1 sm:gap-4 w-full max-w-[260px] sm:max-w-none sm:w-auto">
-              {['time', 'words', 'quote'].map(m => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMode(m)}
-                  className="text-xs sm:text-sm px-2 sm:px-2.5 py-1 rounded text-center transition-colors"
-                  style={{
-                    background: mode === m ? 'rgba(242, 183, 5, 0.14)' : 'none',
-                    border: 'none',
-                    color: mode === m ? 'var(--accent)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-ui)',
-                    fontWeight: mode === m ? 600 : 500
-                  }}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-
-            <div className="w-3/4 h-px sm:w-px sm:h-5" style={{ backgroundColor: 'var(--border)' }} />
-
-            {/* Duration options */}
-            <div className="flex items-center justify-center gap-2 sm:gap-3 flex-nowrap">
-              {[15, 30, 60, 120].map(d => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => handleDurationChange(d)}
-                  className="text-xs sm:text-sm px-2 sm:px-2.5 py-1 rounded whitespace-nowrap transition-colors"
-                  style={{
-                    background: duration === d ? 'rgba(242, 183, 5, 0.14)' : 'none',
-                    border: 'none',
-                    color: duration === d ? 'var(--accent)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: duration === d ? 600 : 500
-                  }}
-                >
-                  {d}s
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Stats (shown once typing starts) */}
-          {isTyping && (
-            <div className="flex flex-wrap gap-4 sm:gap-6 justify-center mb-3 sm:mb-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-              <div>
-                <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--accent)' }}>{wpm}</span> wpm
+        <div className="w-full flex-1 sm:flex-initial flex flex-col justify-between sm:block" style={{ maxWidth: '1000px' }}>
+          <div>
+            {/* Mode Bar */}
+            <div
+              className="w-full px-2 py-2 sm:px-6 sm:py-3 mb-5 sm:mb-8 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-6 rounded-xl sm:rounded-[var(--radius-panel)]"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                opacity: isTyping ? 0.3 : 1,
+                transition: 'opacity 0.3s'
+              }}
+            >
+              {/* Mode selector */}
+              <div className="grid grid-cols-3 sm:flex items-center w-full sm:w-auto sm:gap-4">
+                {['time', 'words', 'quote'].map(m => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    className="text-sm px-2 py-1.5 sm:py-1 text-center capitalize sm:lowercase transition-colors"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: mode === m ? 'var(--accent)' : 'var(--text-muted)',
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-ui)',
+                      fontWeight: mode === m ? 600 : 500
+                    }}
+                  >
+                    {m}
+                  </button>
+                ))}
               </div>
-              <div>
-                <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{accuracy}%</span> accuracy
-              </div>
-              <div>
-                <span className="text-base sm:text-lg font-semibold" style={{ color: timeLeft <= 10 ? 'var(--error)' : 'var(--text-primary)' }}>{timeLeft}s</span>
-              </div>
-            </div>
-          )}
 
-          {/* Typing Area or Results */}
-          {!isComplete ? (
-            <div className="mb-3 sm:mb-4">
-              {!isTyping && userInput.length === 0 && (
-                <p
-                  className="md:hidden text-center text-xs mb-2.5"
-                  style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}
-                >
-                  Tap the text below to start typing
-                </p>
-              )}
+              <div className="w-full h-px sm:w-px sm:h-5" style={{ backgroundColor: 'var(--border)' }} />
 
-              <div
-                onClick={() => inputRef.current?.focus()}
-                className="relative rounded-lg px-1 py-1 sm:px-0 sm:py-0"
-                style={{ cursor: 'text' }}
-              >
-                <div
-                  style={{
-                    height: '4.8em',
-                    fontSize: 'clamp(17px, 4.4vw, 28px)',
-                    lineHeight: '1.6',
-                    overflow: 'hidden',
-                    position: 'relative'
-                  }}
-                >
-                  <div 
-                    ref={textContainerRef}
-                    style={{ 
+              {/* Duration options */}
+              <div className="grid grid-cols-4 sm:flex items-center w-full sm:w-auto sm:gap-3">
+                {[15, 30, 60, 120].map(d => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => handleDurationChange(d)}
+                    className="text-sm px-2 py-1.5 sm:py-1 text-center whitespace-nowrap transition-colors"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: duration === d ? 'var(--accent)' : 'var(--text-muted)',
+                      cursor: 'pointer',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 'inherit',
-                      lineHeight: '1.6',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                      transform: `translateY(-${scrollOffset}px)`,
-                      transition: 'transform 0.2s ease-out'
+                      fontWeight: duration === d ? 600 : 500
                     }}
                   >
-                    {renderText()}
-                  </div>
-                </div>
-
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={userInput}
-                  onChange={handleInputChange}
-                  onFocus={() => {
-                    if (window.innerWidth < 768) {
-                      setTimeout(() => {
-                        textContainerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                      }, 150);
-                    }
-                  }}
-                  style={{ 
-                    position: 'absolute',
-                    inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    opacity: 0,
-                    fontSize: '16px',
-                    cursor: 'text'
-                  }}
-                  inputMode="text"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  spellCheck="false"
-                  aria-label="Typing test input"
-                />
-              </div>
-
-              {/* Falling Words Downside Stage */}
-              <div
-                aria-hidden="true"
-                className={`relative overflow-hidden pointer-events-none select-none transition-all duration-300 ${
-                  isTyping || fallingWords.length > 0 ? 'h-16 sm:h-24 mt-2' : 'h-0 mt-0'
-                }`}
-                style={{
-                  maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)'
-                }}
-              >
-                {(isTyping || fallingWords.length > 0) && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: '8%',
-                      right: '8%',
-                      height: '1px',
-                      background: 'linear-gradient(90deg, transparent, rgba(242, 183, 5, 0.35), transparent)'
-                    }}
-                  />
-                )}
-
-                {fallingWords.map((item) => (
-                  <span
-                    key={item.id}
-                    className="falling-word-token"
-                    style={{
-                      left: `${item.xPercent}%`,
-                      '--drift-x': `${item.driftX}px`,
-                      '--tilt': `${item.tilt}deg`,
-                      color: item.isCorrect ? 'var(--accent)' : 'var(--error)',
-                      backgroundColor: item.isCorrect ? 'rgba(242, 183, 5, 0.14)' : 'rgba(229, 98, 106, 0.14)',
-                      border: `1px solid ${item.isCorrect ? 'rgba(242, 183, 5, 0.45)' : 'rgba(229, 98, 106, 0.45)'}`,
-                      boxShadow: item.isCorrect
-                        ? '0 6px 18px rgba(242, 183, 5, 0.18)'
-                        : '0 6px 18px rgba(229, 98, 106, 0.18)'
-                    }}
-                  >
-                    {item.word}
-                  </span>
+                    {d}s
+                  </button>
                 ))}
               </div>
             </div>
-          ) : (
-            /* Results */
-            <div className="mb-8 text-center">
-              <div className="flex flex-wrap gap-6 sm:gap-12 justify-center mb-6">
-                <div>
-                  <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>wpm</div>
-                  <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{wpm}</div>
-                </div>
-                <div>
-                  <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>accuracy</div>
-                  <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{accuracy}%</div>
-                </div>
-              </div>
-              
-              <div className="flex flex-wrap gap-3 sm:gap-6 justify-center text-sm sm:text-base mb-6" style={{ color: 'var(--text-muted)' }}>
-                <div><span style={{ color: 'var(--text-primary)' }}>mistakes:</span> {mistakes}</div>
-                <div><span style={{ color: 'var(--text-primary)' }}>characters:</span> {userInput.length - mistakes}/{mistakes}</div>
-                <div><span style={{ color: 'var(--text-primary)' }}>time:</span> {duration}s</div>
-              </div>
 
-              {/* Real-time WPM & Accuracy Graph */}
-              {chartData.time.length > 0 && (
-                <div className="panel text-left p-4 sm:p-6" style={{ maxWidth: '720px', margin: '0 auto 32px', borderWidth: '1.5px' }}>
-                  <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
-                    Performance Over Time
-                  </h3>
-                  <ResultChart
-                    className="h-52 sm:h-64"
-                    data={{
-                      series1Name: 'WPM',
-                      series2Name: 'Accuracy (%)',
-                      time: chartData.time,
-                      wpm: chartData.wpm,
-                      raw: chartData.raw
+            {/* Stats (shown once typing starts) */}
+            {isTyping && (
+              <div className="flex flex-wrap gap-4 sm:gap-6 justify-center mb-3 sm:mb-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                <div>
+                  <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--accent)' }}>{wpm}</span> wpm
+                </div>
+                <div>
+                  <span className="text-base sm:text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>{accuracy}%</span> accuracy
+                </div>
+                <div>
+                  <span className="text-base sm:text-lg font-semibold" style={{ color: timeLeft <= 10 ? 'var(--error)' : 'var(--text-primary)' }}>{timeLeft}s</span>
+                </div>
+              </div>
+            )}
+
+            {/* Typing Area or Results */}
+            {!isComplete ? (
+              <div className="mb-3 sm:mb-4">
+                {!isTyping && userInput.length === 0 && (
+                  <p
+                    className="md:hidden text-center text-xs mb-4"
+                    style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}
+                  >
+                    Tap to start typing
+                  </p>
+                )}
+
+                <div
+                  onClick={() => inputRef.current?.focus()}
+                  className="relative"
+                  style={{ cursor: 'text' }}
+                >
+                  <div
+                    style={{
+                      height: '4.8em',
+                      fontSize: 'clamp(17px, 4.4vw, 28px)',
+                      lineHeight: '1.6',
+                      overflow: 'hidden',
+                      position: 'relative'
                     }}
+                  >
+                    <div 
+                      ref={textContainerRef}
+                      style={{ 
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: 'inherit',
+                        lineHeight: '1.6',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                        transform: `translateY(-${scrollOffset}px)`,
+                        transition: 'transform 0.2s ease-out'
+                      }}
+                    >
+                      {renderText()}
+                    </div>
+                  </div>
+
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={userInput}
+                    onChange={handleInputChange}
+                    onFocus={() => {
+                      if (window.innerWidth < 768) {
+                        setTimeout(() => {
+                          textContainerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        }, 150);
+                      }
+                    }}
+                    style={{ 
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      opacity: 0,
+                      fontSize: '16px',
+                      cursor: 'text'
+                    }}
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
+                    aria-label="Typing test input"
                   />
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* Restart button */}
-          <div className="flex flex-col items-center justify-center my-3 sm:my-4">
-            <button
-              type="button"
-              onClick={() => handleReset()}
-              className="btn-icon w-11 h-11 flex items-center justify-center rounded"
-              aria-label="Restart test"
-            >
-              <RotateCcw size={20} />
-            </button>
-            <div className="hidden md:block text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-              Tab to restart
-            </div>
-            <div className="md:hidden text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-              Tap to restart
-            </div>
-          </div>
-
-          {/* Keyboard */}
-          {keyboardVisible && (
-            <div 
-              style={{ 
-                marginTop: '32px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-              className="keyboard-container"
-            >
-              {KEYBOARD_LAYOUT.map((row, rowIndex) => (
-                <div key={rowIndex} style={{ display: 'flex', gap: '6px' }}>
-                  {row.map(key => {
-                    const isPressed = pressedKey === key;
-                    const isWrong = wrongKey === key;
-                    const isNext = nextKey === key && !isComplete;
-                    
-                    return (
-                      <div
-                        key={key}
-                        style={{
-                          width: '40px',
-                          height: '40px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: isPressed ? 'var(--accent)' : (isWrong ? 'var(--error)' : 'var(--bg-surface)'),
-                          color: (isPressed || isWrong) ? 'var(--bg-base)' : 'var(--text-primary)',
-                          borderRadius: '6px',
-                          fontSize: '14px',
-                          fontWeight: 500,
-                          fontFamily: 'var(--font-ui)',
-                          textTransform: 'uppercase',
-                          transition: 'all 0.05s ease',
-                          outline: isNext ? '1px solid var(--accent)' : 'none',
-                          outlineOffset: isNext ? '2px' : '0'
-                        }}
-                      >
-                        {key}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-              {/* Spacebar */}
-              <div style={{ display: 'flex', gap: '6px' }}>
+                {/* Falling Words Downside Stage */}
                 <div
+                  aria-hidden="true"
+                  className={`relative overflow-hidden pointer-events-none select-none transition-all duration-300 ${
+                    isTyping || fallingWords.length > 0 ? 'h-16 sm:h-24 mt-2' : 'h-0 mt-0'
+                  }`}
                   style={{
-                    width: '280px',
-                    height: '40px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: pressedKey === ' ' ? 'var(--accent)' : (wrongKey === ' ' ? 'var(--error)' : 'var(--bg-surface)'),
-                    color: (pressedKey === ' ' || wrongKey === ' ') ? 'var(--bg-base)' : 'var(--text-primary)',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    fontFamily: 'var(--font-ui)',
-                    transition: 'all 0.05s ease',
-                    outline: nextKey === ' ' && !isComplete ? '1px solid var(--accent)' : 'none',
-                    outlineOffset: nextKey === ' ' ? '2px' : '0'
+                    maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0) 100%)'
                   }}
                 >
-                  SPACE
+                  {(isTyping || fallingWords.length > 0) && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: '8%',
+                        right: '8%',
+                        height: '1px',
+                        background: 'linear-gradient(90deg, transparent, rgba(242, 183, 5, 0.35), transparent)'
+                      }}
+                    />
+                  )}
+
+                  {fallingWords.map((item) => (
+                    <span
+                      key={item.id}
+                      className="falling-word-token"
+                      style={{
+                        left: `${item.xPercent}%`,
+                        '--drift-x': `${item.driftX}px`,
+                        '--tilt': `${item.tilt}deg`,
+                        color: item.isCorrect ? 'var(--accent)' : 'var(--error)',
+                        backgroundColor: item.isCorrect ? 'rgba(242, 183, 5, 0.14)' : 'rgba(229, 98, 106, 0.14)',
+                        border: `1px solid ${item.isCorrect ? 'rgba(242, 183, 5, 0.45)' : 'rgba(229, 98, 106, 0.45)'}`,
+                        boxShadow: item.isCorrect
+                          ? '0 6px 18px rgba(242, 183, 5, 0.18)'
+                          : '0 6px 18px rgba(229, 98, 106, 0.18)'
+                      }}
+                    >
+                      {item.word}
+                    </span>
+                  ))}
                 </div>
               </div>
-              
-              {/* Keyboard toggle */}
-              <button 
-                onClick={() => setKeyboardVisible(false)}
-                className="btn-icon"
-                style={{ marginTop: '8px' }}
-              >
-                <EyeOff size={16} />
-              </button>
-            </div>
-          )}
+            ) : (
+              /* Results */
+              <div className="mb-8 text-center">
+                <div className="flex flex-wrap gap-6 sm:gap-12 justify-center mb-6">
+                  <div>
+                    <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>wpm</div>
+                    <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{wpm}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs sm:text-sm mb-1.5" style={{ color: 'var(--text-muted)' }}>accuracy</div>
+                    <div className="text-4xl sm:text-6xl font-medium" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{accuracy}%</div>
+                  </div>
+                </div>
+                
+                <div className="flex flex-wrap gap-3 sm:gap-6 justify-center text-sm sm:text-base mb-6" style={{ color: 'var(--text-muted)' }}>
+                  <div><span style={{ color: 'var(--text-primary)' }}>mistakes:</span> {mistakes}</div>
+                  <div><span style={{ color: 'var(--text-primary)' }}>characters:</span> {userInput.length - mistakes}/{mistakes}</div>
+                  <div><span style={{ color: 'var(--text-primary)' }}>time:</span> {duration}s</div>
+                </div>
 
-          {!keyboardVisible && (
-            <div className="hidden md:block text-center mt-8">
-              <button onClick={() => setKeyboardVisible(true)} className="btn-icon" aria-label="Show keyboard">
-                <Eye size={16} />
-              </button>
-            </div>
-          )}
-
-          {/* Live WPM Graph while typing */}
-          {!isComplete && isTyping && chartData.time.length >= 2 && (
-            <div className="panel w-full overflow-hidden p-4 sm:p-5" style={{ maxWidth: '720px', margin: '24px auto 0', borderWidth: '1.5px' }}>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-                  Live Speed & Accuracy
-                </span>
-                <span className="text-xs" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
-                  Real-time
-                </span>
+                {/* Real-time WPM & Accuracy Graph */}
+                {chartData.time.length > 0 && (
+                  <div className="panel text-left p-4 sm:p-6" style={{ maxWidth: '720px', margin: '0 auto 32px', borderWidth: '1.5px' }}>
+                    <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}>
+                      Performance Over Time
+                    </h3>
+                    <ResultChart
+                      className="h-52 sm:h-64"
+                      data={{
+                        series1Name: 'WPM',
+                        series2Name: 'Accuracy (%)',
+                        time: chartData.time,
+                        wpm: chartData.wpm,
+                        raw: chartData.raw
+                      }}
+                    />
+                  </div>
+                )}
               </div>
-              <ResultChart
-                className="h-40 sm:h-48"
-                data={{
-                  series1Name: 'WPM',
-                  series2Name: 'Accuracy (%)',
-                  time: chartData.time,
-                  wpm: chartData.wpm,
-                  raw: chartData.raw
-                }}
-              />
+            )}
+
+            {/* Restart button */}
+            <div className="flex flex-col items-center justify-center my-4">
+              <button
+                type="button"
+                onClick={() => handleReset()}
+                className="btn-icon w-11 h-11 flex items-center justify-center rounded"
+                aria-label="Restart test"
+              >
+                <RotateCcw size={20} />
+              </button>
+              <div className="hidden md:block text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Tab to restart
+              </div>
+              <div className="md:hidden text-xs mt-1" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                Restart
+              </div>
             </div>
-          )}
+
+            {/* Keyboard */}
+            {keyboardVisible && (
+              <div 
+                style={{ 
+                  marginTop: '32px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+                className="keyboard-container"
+              >
+                {KEYBOARD_LAYOUT.map((row, rowIndex) => (
+                  <div key={rowIndex} style={{ display: 'flex', gap: '6px' }}>
+                    {row.map(key => {
+                      const isPressed = pressedKey === key;
+                      const isWrong = wrongKey === key;
+                      const isNext = nextKey === key && !isComplete;
+                      
+                      return (
+                        <div
+                          key={key}
+                          style={{
+                            width: '40px',
+                            height: '40px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: isPressed ? 'var(--accent)' : (isWrong ? 'var(--error)' : 'var(--bg-surface)'),
+                            color: (isPressed || isWrong) ? 'var(--bg-base)' : 'var(--text-primary)',
+                            borderRadius: '6px',
+                            fontSize: '14px',
+                            fontWeight: 500,
+                            fontFamily: 'var(--font-ui)',
+                            textTransform: 'uppercase',
+                            transition: 'all 0.05s ease',
+                            outline: isNext ? '1px solid var(--accent)' : 'none',
+                            outlineOffset: isNext ? '2px' : '0'
+                          }}
+                        >
+                          {key}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+                {/* Spacebar */}
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <div
+                    style={{
+                      width: '280px',
+                      height: '40px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: pressedKey === ' ' ? 'var(--accent)' : (wrongKey === ' ' ? 'var(--error)' : 'var(--bg-surface)'),
+                      color: (pressedKey === ' ' || wrongKey === ' ') ? 'var(--bg-base)' : 'var(--text-primary)',
+                      borderRadius: '6px',
+                      fontSize: '14px',
+                      fontWeight: 500,
+                      fontFamily: 'var(--font-ui)',
+                      transition: 'all 0.05s ease',
+                      outline: nextKey === ' ' && !isComplete ? '1px solid var(--accent)' : 'none',
+                      outlineOffset: nextKey === ' ' ? '2px' : '0'
+                    }}
+                  >
+                    SPACE
+                  </div>
+                </div>
+                
+                {/* Keyboard toggle */}
+                <button 
+                  onClick={() => setKeyboardVisible(false)}
+                  className="btn-icon"
+                  style={{ marginTop: '8px' }}
+                >
+                  <EyeOff size={16} />
+                </button>
+              </div>
+            )}
+
+            {!keyboardVisible && (
+              <div className="hidden md:block text-center mt-8">
+                <button onClick={() => setKeyboardVisible(true)} className="btn-icon" aria-label="Show keyboard">
+                  <Eye size={16} />
+                </button>
+              </div>
+            )}
+
+            {/* Live WPM Graph while typing */}
+            {!isComplete && isTyping && chartData.time.length >= 2 && (
+              <div className="panel w-full overflow-hidden p-4 sm:p-5" style={{ maxWidth: '720px', margin: '24px auto 0', borderWidth: '1.5px' }}>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
+                    Live Speed & Accuracy
+                  </span>
+                  <span className="text-xs" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+                    Real-time
+                  </span>
+                </div>
+                <ResultChart
+                  className="h-40 sm:h-48"
+                  data={{
+                    series1Name: 'WPM',
+                    series2Name: 'Accuracy (%)',
+                    time: chartData.time,
+                    wpm: chartData.wpm,
+                    raw: chartData.raw
+                  }}
+                />
+              </div>
+            )}
+          </div>
 
           {/* Footer */}
-          <footer className="mt-6 sm:mt-12 text-center pb-4 sm:pb-6">
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-3 sm:gap-6 max-w-[280px] sm:max-w-none mx-auto text-xs sm:text-sm">
-              <Link to="/leaderboard" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Leaderboard</Link>
-              <Link to="/about" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>About</Link>
+          <footer className="mt-6 sm:mt-12 pt-4 sm:pt-0 border-t sm:border-t-0 text-center pb-2 sm:pb-6" style={{ borderColor: 'var(--border)' }}>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2.5 sm:gap-6 w-full sm:w-auto text-sm">
+              <Link to="/leaderboard" className="link landing-footer-link landing-footer-card" style={{ fontFamily: 'var(--font-ui)' }}>Leaderboard</Link>
+              <Link to="/about" className="link landing-footer-link landing-footer-card" style={{ fontFamily: 'var(--font-ui)' }}>About</Link>
               {isAuthenticated ? (
                 <>
-                  <Link to="/ai-practice" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Ghost Mode</Link>
-                  <Link to="/multiplayer" className="link landing-footer-link py-1.5 sm:py-0 text-center" style={{ fontFamily: 'var(--font-ui)' }}>Multiplayer</Link>
+                  <Link to="/ai-practice" className="link landing-footer-link landing-footer-card" style={{ fontFamily: 'var(--font-ui)' }}>Ghost Mode</Link>
+                  <Link to="/multiplayer" className="link landing-footer-link landing-footer-card" style={{ fontFamily: 'var(--font-ui)' }}>Multiplayer</Link>
                 </>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => openAuthModal('signup')}
-                    className="link landing-footer-link py-1.5 sm:py-0 text-center"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
+                    className="link landing-footer-link landing-footer-card"
+                    style={{ cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
                   >
                     Ghost Mode
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuthModal('signup')}
-                    className="link landing-footer-link py-1.5 sm:py-0 text-center"
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
+                    className="link landing-footer-link landing-footer-card"
+                    style={{ cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
                   >
                     Multiplayer
                   </button>
@@ -885,11 +887,40 @@ export default function Landing() {
         .landing-footer-link {
           color: var(--text-muted) !important;
           text-decoration: none !important;
-          transition: color 0.15s ease;
+          transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
         }
 
         .landing-footer-link:hover {
           color: var(--accent) !important;
+        }
+
+        .landing-footer-card {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 11px 12px;
+          border-radius: 10px;
+          background-color: var(--bg-surface);
+          border: 1px solid var(--border);
+          color: var(--text-primary) !important;
+          font-weight: 500;
+        }
+
+        .landing-footer-card:hover {
+          border-color: var(--accent);
+          background-color: rgba(242, 183, 5, 0.08);
+        }
+
+        @media (min-width: 640px) {
+          .landing-footer-card {
+            display: inline-block;
+            padding: 0;
+            border-radius: 0;
+            background-color: transparent !important;
+            border: none !important;
+            color: var(--text-muted) !important;
+            font-weight: 400;
+          }
         }
 
         .falling-word-token {
