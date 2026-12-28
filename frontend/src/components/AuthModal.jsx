@@ -23,8 +23,7 @@ export default function AuthModal() {
     name: '',
     username: '',
     email: '',
-    password: '',
-    confirmPassword: ''
+    password: ''
   });
 
   // Sync mode with authModal prop
@@ -103,11 +102,6 @@ export default function AuthModal() {
   const handleSignupSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    if (signupForm.password !== signupForm.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
 
     if (signupForm.password.length < 6) {
       setError('Password must be at least 6 characters');
@@ -462,60 +456,31 @@ export default function AuthModal() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    className="block text-sm font-medium mb-2"
+              <div>
+                <label
+                  className="block text-sm font-medium mb-2"
+                  style={{
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)'
+                  }}
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    value={signupForm.password}
+                    onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                    className="input-field w-full pl-10"
                     style={{
-                      color: 'var(--text-primary)',
+                      borderWidth: '1.5px',
                       fontFamily: 'var(--font-ui)'
                     }}
-                  >
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-                    <input
-                      type="password"
-                      value={signupForm.password}
-                      onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
-                      className="input-field w-full pl-10"
-                      style={{
-                        borderWidth: '1.5px',
-                        fontFamily: 'var(--font-ui)'
-                      }}
-                      placeholder="6+ chars"
-                      required
-                      minLength={6}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    className="block text-sm font-medium mb-2"
-                    style={{
-                      color: 'var(--text-primary)',
-                      fontFamily: 'var(--font-ui)'
-                    }}
-                  >
-                    Confirm
-                  </label>
-                  <div className="relative">
-                    <ShieldCheck size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
-                    <input
-                      type="password"
-                      value={signupForm.confirmPassword}
-                      onChange={(e) => setSignupForm({ ...signupForm, confirmPassword: e.target.value })}
-                      className="input-field w-full pl-10"
-                      style={{
-                        borderWidth: '1.5px',
-                        fontFamily: 'var(--font-ui)'
-                      }}
-                      placeholder="Repeat"
-                      required
-                    />
-                  </div>
+                    placeholder="At least 6 characters"
+                    required
+                    minLength={6}
+                  />
                 </div>
               </div>
 

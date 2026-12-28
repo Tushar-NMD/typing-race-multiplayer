@@ -175,8 +175,9 @@ export default function Landing() {
       tempSpan.style.position = 'absolute';
       tempSpan.style.visibility = 'hidden';
       tempSpan.style.whiteSpace = 'pre-wrap';
-      tempSpan.style.wordBreak = 'break-word';
+      tempSpan.style.wordBreak = 'normal';
       tempSpan.style.width = `${containerWidth}px`;
+      tempSpan.style.display = 'block';
       tempSpan.textContent = textBeforeCursor;
       document.body.appendChild(tempSpan);
 
@@ -424,7 +425,7 @@ export default function Landing() {
             key={wordIndex}
             data-word-index={wordIndex}
             style={{
-              display: 'inline-block',
+              display: 'inline',
               opacity: isWordDropped ? 0.38 : 1,
               transform: isWordDropped ? 'translateY(3px)' : 'translateY(0)',
               transition: 'opacity 0.25s ease, transform 0.25s ease'
@@ -462,7 +463,7 @@ export default function Landing() {
           key={wordIndex}
           data-word-index={wordIndex}
           style={{
-            display: 'inline-block',
+            display: 'inline',
             opacity: isWordDropped ? 0.38 : 1,
             transform: isWordDropped ? 'translateY(3px)' : 'translateY(0)',
             transition: 'opacity 0.25s ease, transform 0.25s ease'
@@ -484,7 +485,7 @@ export default function Landing() {
         className="px-4 sm:px-6 pt-18 pb-5 sm:pt-24 sm:pb-8 flex flex-col items-center justify-between sm:justify-center min-h-[100dvh] sm:min-h-screen"
         style={{ paddingTop: '72px' }}
       >
-        <div className="w-full flex-1 sm:flex-initial flex flex-col justify-between sm:block" style={{ maxWidth: '1000px' }}>
+        <div className="w-full flex-1 sm:flex-initial flex flex-col justify-between sm:block" style={{ maxWidth: '1000px', margin: '0 auto' }}>
           <div>
             {/* Mode Bar */}
             <div
@@ -591,7 +592,8 @@ export default function Landing() {
                         fontSize: 'inherit',
                         lineHeight: '1.6',
                         whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
+                        wordBreak: 'normal',
+                        overflowWrap: 'break-word',
                         transform: `translateY(-${scrollOffset}px)`,
                         transition: 'transform 0.2s ease-out'
                       }}
