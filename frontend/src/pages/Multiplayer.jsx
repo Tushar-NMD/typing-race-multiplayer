@@ -26,11 +26,27 @@ export default function Multiplayer() {
     isPrivate: false
   });
 
+  // Log user state changes
+  useEffect(() => {
+    console.log('👤 User state changed:', user ? `${user.username} (${user._id || user.id})` : 'null');
+  }, [user]);
+
   // Handle invite link (?code=ABC123)
   useEffect(() => {
     const inviteCode = searchParams.get('code')?.trim().toUpperCase();
-    if (!inviteCode || handledInviteRef.current === inviteCode) return;
-    handledInviteRef.current = inviteCode;
+    
+    // No invite code in URL
+    if (!inviteCode) return;
+    
+    // User not loaded yet - wait for authentication
+    if (!user) return;
+    
+    // Already handled this invite code for this user
+    const handledKey = `${inviteCode}-${user._id || user.id}`;
+    if (handledInviteRef.current === handledKey) return;
+    
+    console.log(`🔗 Processing invite code: ${inviteCode} for user:`, user.username);
+    handledInviteRef.current = handledKey;
 
     const handleInviteJoin = async () => {
       setJoiningInvite(true);
@@ -42,16 +58,19 @@ export default function Multiplayer() {
           setError(`Room #${inviteCode} was not found.`);
           setActiveTab('join');
           setRoomCode(inviteCode);
+          setJoiningInvite(false);
+          // Keep code in URL for manual retry
           return;
         }
 
         const targetRoom = roomRes.room;
-        const currentUserId = String(user?._id || user?.id || '');
+        const currentUserId = String(user._id || user.id);
         const alreadyInRoom = targetRoom.players?.some(
           (p) => String(p.userId?._id || p.userId) === currentUserId
         );
 
         if (alreadyInRoom) {
+          console.log('✅ User already in room, navigating to waiting room');
           navigate(`/multiplayer/waiting?code=${inviteCode}`, { replace: true });
           return;
         }
@@ -59,30 +78,68 @@ export default function Multiplayer() {
         if (targetRoom.status !== 'waiting') {
           setError(`Match in room #${inviteCode} is already in progress. Try another room or create one.`);
           setActiveTab('public');
+          setJoiningInvite(false);
+          // Remove invalid code from URL
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.delete('code');
+          setSearchParams(nextParams, { replace: true });
           return;
         }
 
         if (targetRoom.players.length >= targetRoom.maxPlayers) {
           setError(`Room #${inviteCode} is already full (${targetRoom.players.length}/${targetRoom.maxPlayers} players).`);
           setActiveTab('public');
+          setJoiningInvite(false);
+          // Remove invalid code from URL
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.delete('code');
+          setSearchParams(nextParams, { replace: true });
           return;
         }
 
         if (targetRoom.hasPassword) {
+          console.log('🔒 Room requires password');
           setActiveTab('join');
           setRoomCode(inviteCode);
           setRequiresPassword(true);
           setError(`Room #${inviteCode} is password-protected. Enter the password to join.`);
+          setJoiningInvite(false);
+          // Keep code in URL for password entry
           return;
         }
 
+        // Attempt to join the room
+        console.log(`🚀 Attempting to join room: ${inviteCode}`);
         const joinRes = await roomService.joinRoom(inviteCode);
+        
+        console.log('📥 Join response:', joinRes);
+        
         if (joinRes.success) {
+          console.log('✅ Successfully joined room, navigating to waiting room');
+          
+          // Verify the join by fetching room again
+          const verifyRes = await roomService.getRoom(inviteCode);
+          if (verifyRes.success && verifyRes.room) {
+            const userInRoom = verifyRes.room.players?.some(
+              (p) => String(p.userId?._id || p.userId) === String(user._id || user.id)
+            );
+            
+            if (userInRoom) {
+              console.log('✅ Verified user is in room players list');
+            } else {
+              console.warn('⚠️ User not found in room players list after join');
+            }
+          }
+          
           navigate(`/multiplayer/waiting?code=${inviteCode}`, { replace: true });
+        } else {
+          throw new Error(joinRes.message || 'Failed to join room');
         }
       } catch (err) {
+        console.error('❌ Error joining invited room:', err);
         const status = err.response?.status;
         const msg = err.response?.data?.message || 'Failed to join invited room';
+        
         if (status === 401 || err.response?.data?.requiresPassword) {
           setActiveTab('join');
           setRoomCode(inviteCode);
@@ -93,11 +150,7 @@ export default function Multiplayer() {
           setActiveTab('join');
           setRoomCode(inviteCode);
         }
-      } finally {
         setJoiningInvite(false);
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.delete('code');
-        setSearchParams(nextParams, { replace: true });
       }
     };
 

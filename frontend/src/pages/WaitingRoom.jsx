@@ -58,43 +58,62 @@ export default function WaitingRoom() {
 
     const fetchAndEnsureMember = async () => {
       try {
+        console.log(`🔍 Fetching room: ${normalizedCode} for user: ${currentUserId}`);
+        
         const response = await roomService.getRoom(normalizedCode);
         if (!response.success || !response.room) {
+          console.error('❌ Room not found');
           setError('Room not found');
           setLoading(false);
           return;
         }
 
         let activeRoom = response.room;
+        console.log(`✅ Room fetched:`, activeRoom);
+        console.log(`👥 Room players:`, activeRoom.players);
+        
         let currentPlayer = activeRoom.players.find(
           (p) => String(p.userId?._id || p.userId) === currentUserId
         );
 
         if (!currentPlayer) {
+          console.warn('⚠️ User not in room players list, attempting to join...');
+          
           if (activeRoom.status !== 'waiting') {
+            console.error('❌ Match already in progress');
             setError('Match is already in progress.');
             setLoading(false);
             setTimeout(() => navigate('/multiplayer'), 2000);
             return;
           }
           if (activeRoom.players.length >= activeRoom.maxPlayers) {
+            console.error('❌ Room is full');
             setError(`Room is full (${activeRoom.players.length}/${activeRoom.maxPlayers} players).`);
             setLoading(false);
             setTimeout(() => navigate('/multiplayer'), 2000);
             return;
           }
           if (activeRoom.hasPassword) {
+            console.warn('🔒 Room requires password, redirecting to multiplayer');
             navigate(`/multiplayer?code=${normalizedCode}`, { replace: true });
             return;
           }
 
+          console.log(`🚀 Attempting to join room...`);
           const joinRes = await roomService.joinRoom(normalizedCode);
+          
           if (joinRes.success && joinRes.room) {
+            console.log('✅ Successfully joined room');
             activeRoom = joinRes.room;
             currentPlayer = activeRoom.players.find(
               (p) => String(p.userId?._id || p.userId) === currentUserId
             );
+            console.log('👤 Current player:', currentPlayer);
+          } else {
+            console.error('❌ Failed to join room:', joinRes);
           }
+        } else {
+          console.log('✅ User already in room players list');
         }
 
         setRoom(activeRoom);
@@ -102,9 +121,13 @@ export default function WaitingRoom() {
         if (currentPlayer) {
           setReady(Boolean(currentPlayer.ready));
           setIsMember(true);
+          console.log(`✅ User is a member, ready status: ${currentPlayer.ready}`);
+        } else {
+          console.error('❌ Failed to become a member of the room');
         }
         setLoading(false);
       } catch (err) {
+        console.error('❌ Error in fetchAndEnsureMember:', err);
         if (err.response?.status === 401) {
           navigate(`/multiplayer?code=${normalizedCode}`, { replace: true });
           return;
@@ -120,19 +143,41 @@ export default function WaitingRoom() {
 
   // Socket.IO event handlers
   useEffect(() => {
-    if (!socket || !connected || !roomCode || !isMember) return;
+    if (!socket) {
+      console.log('⏳ Socket not available yet');
+      return;
+    }
+    
+    if (!connected) {
+      console.log('⏳ Socket not connected yet');
+      return;
+    }
+    
+    if (!roomCode) {
+      console.log('⏳ No room code');
+      return;
+    }
+    
+    if (!isMember) {
+      console.log('⏳ User is not a member of the room yet');
+      return;
+    }
+
+    console.log(`🔌 Socket connected and ready, emitting join-room for: ${roomCode}`);
 
     // Join the socket room
     socket.emit('join-room', { roomCode });
 
     // Listen for room state updates
     socket.on('room-state', (data) => {
+      console.log('📡 Received room-state:', data);
       setRoom(data);
       setPlayers(data.players || []);
     });
 
     // Player joined
-    socket.on('player-joined', () => {
+    socket.on('player-joined', (data) => {
+      console.log('📡 Player joined:', data);
       roomService.getRoom(roomCode).then(res => {
         if (res.success && res.room) {
           setRoom(res.room);
@@ -143,11 +188,13 @@ export default function WaitingRoom() {
 
     // Player left
     socket.on('player-left', (data) => {
+      console.log('📡 Player left:', data);
       setPlayers(prev => prev.filter(p => String(p.userId?._id || p.userId) !== String(data.userId)));
     });
 
     // Player ready status changed
     socket.on('player-ready-status', (data) => {
+      console.log('📡 Player ready status:', data);
       setPlayers(prev =>
         prev.map(p =>
           String(p.userId?._id || p.userId) === String(data.userId)
@@ -159,21 +206,25 @@ export default function WaitingRoom() {
 
     // All players ready
     socket.on('all-players-ready', (data) => {
+      console.log('📡 All players ready:', data);
       setCanStart(data.canStart);
     });
 
     // Game starting countdown
     socket.on('game-starting', () => {
+      console.log('📡 Game starting countdown');
       startCountdown();
     });
 
     // Error from server
     socket.on('error', (data) => {
+      console.error('📡 Socket error:', data);
       setError(data.message);
     });
 
     // Cleanup
     return () => {
+      console.log(`🔌 Cleaning up socket listeners for room: ${roomCode}`);
       socket.off('room-state');
       socket.off('player-joined');
       socket.off('player-left');
