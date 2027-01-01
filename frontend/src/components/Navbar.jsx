@@ -170,18 +170,27 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* Mobile Dropdown Menu */}
+        {/* Mobile Menu Overlay */}
         {mobileMenuOpen && (
           <div 
-            className="md:hidden absolute top-full left-0 right-0 mt-2 mx-4 panel"
-            style={{
-              padding: '12px',
-              borderWidth: '1.5px',
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border)',
-              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)'
-            }}
-          >
+            className="md:hidden fixed inset-0 bg-black/60 z-40"
+            style={{ top: '56px' }}
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
+
+        {/* Mobile Drawer Menu */}
+        <div 
+          className={`md:hidden fixed top-14 sm:top-16 right-0 bottom-0 w-72 z-50 transition-transform duration-300 ${
+            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderLeft: '1.5px solid var(--border)',
+            boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.3)'
+          }}
+        >
+          <div className="h-full overflow-y-auto p-4">
             <div className="space-y-1">
               {navLinks.map((link) => (
                 <Link
@@ -201,7 +210,7 @@ export default function Navbar() {
               ))}
 
               {!isAuthenticated && (
-                <div className="px-4 pt-3 mt-2 flex flex-col gap-2" style={{ borderTop: '1px solid var(--border)' }}>
+                <div className="pt-3 mt-2 flex flex-col gap-2" style={{ borderTop: '1px solid var(--border)' }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -242,7 +251,7 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        )}
+        </div>
       </nav>
 
       <style>{`
